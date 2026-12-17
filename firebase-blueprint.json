@@ -1,0 +1,149 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered user profile and access control status for Cost of Fund by Tuhin",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "designation": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "branchName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "requestNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "role": {
+          "type": "string",
+          "enum": ["super_admin", "user"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "declined", "removed"]
+        },
+        "reviewedBy": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "reviewedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "designation",
+        "branchName",
+        "requestNote",
+        "role",
+        "status",
+        "reviewedBy",
+        "reviewedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable Super Administrator access-control action log",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "targetName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "previousStatus": {
+          "type": "string",
+          "enum": ["pending", "approved", "declined", "removed"]
+        },
+        "newStatus": {
+          "type": "string",
+          "enum": ["pending", "approved", "declined", "removed"]
+        },
+        "actionByEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "targetUid",
+        "targetEmail",
+        "targetName",
+        "previousStatus",
+        "newStatus",
+        "actionByEmail",
+        "note",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User access request and approval status keyed by Firebase Auth UID"
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Super Admin access control audit trail"
+    }
+  }
+}

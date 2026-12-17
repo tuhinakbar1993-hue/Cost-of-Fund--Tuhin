@@ -99,8 +99,8 @@ export function OutputsStep({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">4. Generated Documents &amp; Exports</h2>
-          <p className="text-sm text-slate-600 mt-0.5">
+          <h2 className="text-xl font-bold text-blue-950">4. Generated Documents &amp; Exports</h2>
+          <p className="text-sm text-blue-900/75 mt-0.5">
             {customerName || 'Borrower'} · {branchName || 'Branch'} · Live preview and exports share
             one layout model.
           </p>
@@ -110,7 +110,7 @@ export function OutputsStep({
           type="button"
           onClick={downloadZip}
           disabled={blocked || downloading !== null}
-          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-emerald-900 hover:bg-emerald-950 rounded-lg cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-blue-700 to-purple-700 hover:from-blue-800 hover:to-purple-800 rounded-lg cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {downloading === 'zip' ? (
             <Loader2 className="w-4 h-4 animate-spin" />
@@ -137,10 +137,10 @@ export function OutputsStep({
       )}
 
       {warnings.length > 0 && (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 space-y-1">
+        <div className="bg-purple-50 border border-purple-200 rounded-xl p-3.5 space-y-1">
           {warnings.map((w) => (
-            <div key={w.id} className="flex items-start gap-2 text-xs text-amber-950">
-              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <div key={w.id} className="flex items-start gap-2 text-xs text-purple-950">
+              <AlertTriangle className="w-4 h-4 text-purple-700 shrink-0 mt-0.5" />
               <span>
                 <strong>{w.title}:</strong> {w.detail}
               </span>
@@ -156,40 +156,40 @@ export function OutputsStep({
       )}
 
       {/* Key figures summary */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 bg-white border border-slate-200 rounded-xl p-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 glass-panel-strong border border-blue-200 rounded-xl p-4">
         <div>
-          <p className="text-[11px] font-medium text-slate-500">Total Cost of Fund</p>
-          <p className="text-base font-bold text-slate-900 font-mono tabular-nums mt-0.5">
+          <p className="text-[11px] font-medium text-blue-900/65">Total Cost of Fund</p>
+          <p className="text-base font-bold text-blue-950 font-mono tabular-nums mt-0.5">
             {fmtBdt(cofResult.totalCof)}
           </p>
         </div>
         <div>
-          <p className="text-[11px] font-medium text-slate-500">Already Realized</p>
-          <p className="text-base font-bold text-slate-900 font-mono tabular-nums mt-0.5">
+          <p className="text-[11px] font-medium text-blue-900/65">Already Realized</p>
+          <p className="text-base font-bold text-blue-950 font-mono tabular-nums mt-0.5">
             {fmtBdt(cofResult.totalAlreadyRealized)}
           </p>
         </div>
         <div>
-          <p className="text-[11px] font-medium text-slate-500">Surplus / Deficit</p>
-          <p className="text-base font-bold text-slate-900 font-mono tabular-nums mt-0.5">
+          <p className="text-[11px] font-medium text-blue-900/65">Surplus / Deficit</p>
+          <p className="text-base font-bold text-blue-950 font-mono tabular-nums mt-0.5">
             {fmtBdt(cofResult.surplusDeficit)}
           </p>
         </div>
         <div>
-          <p className="text-[11px] font-medium text-slate-500">Total Liability (A)</p>
-          <p className="text-base font-bold text-slate-900 font-mono tabular-nums mt-0.5">
+          <p className="text-[11px] font-medium text-blue-900/65">Total Liability (A)</p>
+          <p className="text-base font-bold text-blue-950 font-mono tabular-nums mt-0.5">
             {settlementResult.totalLiabilityA.toFixed(4)} Mn
           </p>
         </div>
         <div>
-          <p className="text-[11px] font-medium text-slate-500">Settlement Amt (B)</p>
-          <p className="text-base font-bold text-slate-900 font-mono tabular-nums mt-0.5">
+          <p className="text-[11px] font-medium text-blue-900/65">Settlement Amt (B)</p>
+          <p className="text-base font-bold text-blue-950 font-mono tabular-nums mt-0.5">
             {settlementResult.totalSettlementB.toFixed(4)} Mn
           </p>
         </div>
         <div>
-          <p className="text-[11px] font-medium text-slate-500">Proposed Waiver (A-B)</p>
-          <p className="text-base font-bold text-emerald-900 font-mono tabular-nums mt-0.5">
+          <p className="text-[11px] font-medium text-blue-900/65">Proposed Waiver (A-B)</p>
+          <p className="text-base font-bold text-purple-800 font-mono tabular-nums mt-0.5">
             {settlementResult.proposedWaiverC.toFixed(4)} Mn
           </p>
         </div>
@@ -197,17 +197,17 @@ export function OutputsStep({
 
       {/* Download buttons for both documents */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="glass-panel-strong border border-blue-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">Cost of Fund</h3>
-            <p className="text-xs text-slate-500">A4 Landscape · Sheet: Calculation of COF (2)</p>
+            <h3 className="text-sm font-bold text-blue-950">Cost of Fund</h3>
+            <p className="text-xs text-blue-900/65">A4 Landscape · Sheet: Calculation of COF (2)</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={blocked || downloading !== null}
               onClick={() => downloadXlsx(cofSheet, 'Cost_of_Fund.xlsx')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-950 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-lg cursor-pointer disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-950 bg-blue-50 border border-blue-200 hover:bg-blue-100 rounded-lg cursor-pointer disabled:opacity-40"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
               Excel
@@ -216,7 +216,7 @@ export function OutputsStep({
               type="button"
               disabled={blocked || downloading !== null}
               onClick={() => downloadDocx(cofSheet, 'Cost_of_Fund.docx')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-200 hover:bg-slate-200 rounded-lg cursor-pointer disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-purple-950 bg-purple-50 border border-purple-200 hover:bg-purple-100 rounded-lg cursor-pointer disabled:opacity-40"
             >
               <FileType2 className="w-3.5 h-3.5" />
               Word
@@ -225,7 +225,7 @@ export function OutputsStep({
               type="button"
               disabled={blocked || downloading !== null}
               onClick={() => downloadPdf(cofSheet, 'Cost_of_Fund.pdf')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-200 hover:bg-slate-200 rounded-lg cursor-pointer disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-purple-950 bg-purple-50 border border-purple-200 hover:bg-purple-100 rounded-lg cursor-pointer disabled:opacity-40"
             >
               <FileText className="w-3.5 h-3.5" />
               PDF
@@ -233,17 +233,17 @@ export function OutputsStep({
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="glass-panel-strong border border-blue-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">Settlement Summary</h3>
-            <p className="text-xs text-slate-500">A4 Portrait · Print Area A1:E57</p>
+            <h3 className="text-sm font-bold text-blue-950">Settlement Summary</h3>
+            <p className="text-xs text-blue-900/65">A4 Portrait · Print Area A1:E57</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={blocked || downloading !== null}
               onClick={() => downloadXlsx(settlementSheet, 'Settlement_Summary.xlsx')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-950 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-lg cursor-pointer disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-950 bg-blue-50 border border-blue-200 hover:bg-blue-100 rounded-lg cursor-pointer disabled:opacity-40"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
               Excel
@@ -252,7 +252,7 @@ export function OutputsStep({
               type="button"
               disabled={blocked || downloading !== null}
               onClick={() => downloadDocx(settlementSheet, 'Settlement_Summary.docx')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-200 hover:bg-slate-200 rounded-lg cursor-pointer disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-purple-950 bg-purple-50 border border-purple-200 hover:bg-purple-100 rounded-lg cursor-pointer disabled:opacity-40"
             >
               <FileType2 className="w-3.5 h-3.5" />
               Word
@@ -261,7 +261,7 @@ export function OutputsStep({
               type="button"
               disabled={blocked || downloading !== null}
               onClick={() => downloadPdf(settlementSheet, 'Settlement_Summary.pdf')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-200 hover:bg-slate-200 rounded-lg cursor-pointer disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-purple-950 bg-purple-50 border border-purple-200 hover:bg-purple-100 rounded-lg cursor-pointer disabled:opacity-40"
             >
               <FileText className="w-3.5 h-3.5" />
               PDF
@@ -273,14 +273,14 @@ export function OutputsStep({
       {/* Live Preview controls */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg">
+          <div className="flex items-center gap-1 p-1 bg-blue-100/80 rounded-lg">
             <button
               type="button"
               onClick={() => setActiveDoc('cof')}
               className={`px-4 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
                 activeDoc === 'cof'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-blue-950 shadow-sm'
+                  : 'text-blue-900/75 hover:text-blue-950'
               }`}
             >
               Preview: Cost of Fund
@@ -290,19 +290,19 @@ export function OutputsStep({
               onClick={() => setActiveDoc('settlement')}
               className={`px-4 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
                 activeDoc === 'settlement'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-blue-950 shadow-sm'
+                  : 'text-blue-900/75 hover:text-blue-950'
               }`}
             >
               Preview: Settlement Summary
             </button>
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-slate-600">
+          <div className="flex items-center gap-2 text-xs text-blue-900/75">
             <button
               type="button"
               onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.1).toFixed(2))))}
-              className="p-1.5 bg-white border border-slate-300 rounded-md hover:bg-slate-50 cursor-pointer"
+              className="p-1.5 bg-white border border-blue-200 rounded-md hover:bg-blue-50 cursor-pointer"
               aria-label="Zoom out"
             >
               <ZoomOut className="w-3.5 h-3.5" />
@@ -313,7 +313,7 @@ export function OutputsStep({
             <button
               type="button"
               onClick={() => setZoom((z) => Math.min(1.4, Number((z + 0.1).toFixed(2))))}
-              className="p-1.5 bg-white border border-slate-300 rounded-md hover:bg-slate-50 cursor-pointer"
+              className="p-1.5 bg-white border border-blue-200 rounded-md hover:bg-blue-50 cursor-pointer"
               aria-label="Zoom in"
             >
               <ZoomIn className="w-3.5 h-3.5" />

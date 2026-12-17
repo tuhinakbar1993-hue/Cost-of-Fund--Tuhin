@@ -1,0 +1,189 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'tuhinakbar1993@gmail.com';
+    }
+
+    function isValidStatus(status) {
+      return status in ['pending', 'approved', 'declined', 'removed'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'displayName',
+          'designation',
+          'branchName',
+          'requestNote',
+          'role',
+          'status',
+          'reviewedBy',
+          'reviewedAt',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'designation',
+          'branchName',
+          'requestNote',
+          'role',
+          'status',
+          'reviewedBy',
+          'reviewedAt',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.designation is string && data.designation.size() <= 120 &&
+        data.branchName is string && data.branchName.size() <= 120 &&
+        data.requestNote is string && data.requestNote.size() <= 400 &&
+        data.role in ['super_admin', 'user'] &&
+        isValidStatus(data.status) &&
+        data.reviewedBy is string && data.reviewedBy.size() <= 200 &&
+        data.reviewedAt is string && data.reviewedAt.size() <= 64 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+          'id',
+          'targetUid',
+          'targetEmail',
+          'targetName',
+          'previousStatus',
+          'newStatus',
+          'actionByEmail',
+          'note',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'targetUid',
+          'targetEmail',
+          'targetName',
+          'previousStatus',
+          'newStatus',
+          'actionByEmail',
+          'note',
+          'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.targetUid) &&
+        data.targetEmail is string && data.targetEmail.size() >= 3 && data.targetEmail.size() <= 200 &&
+        data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 120 &&
+        isValidStatus(data.previousStatus) &&
+        isValidStatus(data.newStatus) &&
+        data.actionByEmail is string && data.actionByEmail.size() >= 3 && data.actionByEmail.size() <= 200 &&
+        data.note is string && data.note.size() <= 300 &&
+        data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isSuperAdmin() || isOwner(userId));
+      allow list: if isSuperAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (isSuperAdmin() && incoming().role == 'super_admin' && incoming().status == 'approved') ||
+          (!isSuperAdmin() && incoming().role == 'user' && incoming().status == 'pending' && incoming().reviewedBy == '' && incoming().reviewedAt == '')
+        );
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isSuperAdmin() &&
+            (userId == request.auth.uid ? incoming().role == 'super_admin' : incoming().role == 'user') &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'reviewedBy',
+              'reviewedAt',
+              'updatedAt',
+              'displayName',
+              'designation',
+              'branchName',
+              'requestNote'
+            ])
+          ) ||
+          (
+            isOwner(userId) &&
+            !isSuperAdmin() &&
+            existing().status in ['pending', 'approved'] &&
+            incoming().role == existing().role &&
+            incoming().status == existing().status &&
+            incoming().reviewedBy == existing().reviewedBy &&
+            incoming().reviewedAt == existing().reviewedAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'designation',
+              'branchName',
+              'requestNote',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isSuperAdmin();
+      allow list: if isSuperAdmin();
+      allow create: if isSuperAdmin() &&
+        isValidId(logId) &&
+        isValidAuditLog(incoming()) &&
+        incoming().id == logId &&
+        incoming().actionByEmail.lower() == 'tuhinakbar1993@gmail.com' &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

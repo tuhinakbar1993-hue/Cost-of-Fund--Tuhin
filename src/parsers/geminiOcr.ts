@@ -1,3 +1,4 @@
+import { getActiveAuthToken } from '../firebase/authContext';
 import { LedgerReport, OutstandingReport, PartyPerformanceReport } from '../types';
 
 export type OcrReportKind = 'ledger' | 'outstanding' | 'partyPerformance';
@@ -17,10 +18,18 @@ export async function runGeminiOcr(
   file: File,
   kind: OcrReportKind
 ): Promise<LedgerReport[] | OutstandingReport | PartyPerformanceReport> {
+  const idToken = await getActiveAuthToken();
+  if (!idToken) {
+    throw new Error('Authentication required. Please sign in with an approved account.');
+  }
+
   const base64 = await fileToBase64(file);
   const res = await fetch('/api/ocr', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
     body: JSON.stringify({
       fileName: file.name,
       kind,

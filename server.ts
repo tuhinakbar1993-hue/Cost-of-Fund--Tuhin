@@ -1,8 +1,13 @@
 import express from 'express';
+import fs from 'fs';
+import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
+import { getApp, getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { createAuthMiddlewares, registerAuthAndAdminRoutes } from './serverAuth';
 
 dotenv.config();
 
@@ -10,6 +15,30 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = 3000;
+
+interface FirebaseAppletConfig {
+  projectId?: string;
+  firestoreDatabaseId?: string;
+}
+
+let firebaseCfg: FirebaseAppletConfig = {};
+try {
+  const cfgPath = path.join(__dirname, 'firebase-applet-config.json');
+  if (fs.existsSync(cfgPath)) {
+    firebaseCfg = JSON.parse(fs.readFileSync(cfgPath, 'utf-8')) as FirebaseAppletConfig;
+  }
+} catch (err) {
+  console.warn('Could not read firebase-applet-config.json:', err);
+}
+
+const adminApp =
+  firebaseCfg.projectId && firebaseCfg.projectId !== 'remixed-project-id'
+    ? getApps().length
+      ? getApp()
+      : initializeApp({ projectId: firebaseCfg.projectId })
+    : null;
+const adminAuth = adminApp ? getAuth(adminApp) : null;
+const { requireApprovedUser } = createAuthMiddlewares(adminAuth);
 
 const OCR_SCHEMAS: Record<string, { prompt: string; schema: Record<string, unknown> }> = {
   ledger: {
@@ -138,9 +167,12 @@ const OCR_SCHEMAS: Record<string, { prompt: string; schema: Record<string, unkno
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '25mb' }));
 
-  app.post('/api/ocr', async (req, res) => {
+  registerAuthAndAdminRoutes(app, adminAuth);
+
+  app.post('/api/ocr', requireApprovedUser, async (req, res) => {
     try {
       const apiKey = process.env.GEMINI_API_KEY;
       if (!apiKey) {
@@ -380,10 +412,17 @@ async function startServer() {
     }
   });
 
+  const httpServer = http.createServer(app);
+
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        hmr: false,
+        ws: { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -395,7 +434,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on http://localhost:${PORT}`);
   });
 }

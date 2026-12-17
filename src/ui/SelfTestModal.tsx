@@ -242,25 +242,25 @@ export function SelfTestModal({ onClose }: SelfTestModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+    <div className="fixed inset-0 z-50 bg-blue-950/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-white border border-blue-200 rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col">
+        <div className="px-6 py-4 border-b border-blue-200 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <FlaskConical className="w-5 h-5 text-emerald-900" />
-            <h2 className="text-base font-bold text-slate-900">Acceptance Self-Test Suite</h2>
+            <FlaskConical className="w-5 h-5 text-purple-800" />
+            <h2 className="text-base font-bold text-blue-950">Acceptance Self-Test Suite</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-1.5 text-slate-500 hover:text-slate-900 rounded-lg cursor-pointer"
+            className="p-1.5 text-blue-700/70 hover:text-blue-950 rounded-lg cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <div className="p-6 overflow-y-auto space-y-4">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-blue-900/75">
             Runs all 7 acceptance checks against the bundled sample PDFs, calculation engine,
             rate/date recalculation, validation rules, and Excel/Word/PDF exporters.
           </p>
@@ -272,13 +272,13 @@ export function SelfTestModal({ onClose }: SelfTestModalProps) {
                   key={item.id}
                   className={`p-3.5 rounded-lg border text-sm ${
                     item.passed
-                      ? 'bg-emerald-50/60 border-emerald-200 text-emerald-950'
+                      ? 'bg-blue-50/70 border-blue-200 text-blue-950'
                       : 'bg-red-50 border-red-200 text-red-950'
                   }`}
                 >
                   <div className="flex items-start gap-2.5">
                     {item.passed ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
                     ) : (
                       <XCircle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
                     )}
@@ -295,11 +295,11 @@ export function SelfTestModal({ onClose }: SelfTestModalProps) {
           )}
         </div>
 
-        <div className="px-6 py-4 border-t border-slate-200 flex items-center justify-end gap-3">
+        <div className="px-6 py-4 border-t border-blue-200 flex items-center justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
+            className="px-4 py-2 text-sm font-medium text-blue-900 border border-blue-200 rounded-lg hover:bg-blue-50 cursor-pointer"
           >
             Close
           </button>
@@ -307,7 +307,7 @@ export function SelfTestModal({ onClose }: SelfTestModalProps) {
             type="button"
             onClick={runTests}
             disabled={running}
-            className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-emerald-900 hover:bg-emerald-950 rounded-lg cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-700 to-purple-700 hover:from-blue-800 hover:to-purple-800 rounded-lg cursor-pointer disabled:opacity-60"
           >
             {running && <Loader2 className="w-4 h-4 animate-spin" />}
             {running ? 'Running checks...' : results ? 'Run again' : 'Run all 7 tests'}
