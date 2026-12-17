@@ -29,6 +29,7 @@ export function AccessGateView({ compact = false }: AccessGateViewProps) {
     profileLoading,
     authBusy,
     authError,
+    clearAuthError,
     signInWithGoogle,
     loginWithPassword,
     registerWithPassword,
@@ -41,6 +42,7 @@ export function AccessGateView({ compact = false }: AccessGateViewProps) {
   const [credPassword, setCredPassword] = useState('');
   const [showCredPw, setShowCredPw] = useState(false);
   const [credErr, setCredErr] = useState<string | null>(null);
+  const [googleAttempted, setGoogleAttempted] = useState(false);
 
   const [displayName, setDisplayName] = useState('');
   const [designation, setDesignation] = useState('');
@@ -61,11 +63,23 @@ export function AccessGateView({ compact = false }: AccessGateViewProps) {
     }
   }, [profile, firebaseUser]);
 
+  const handleGoogleSignIn = async () => {
+    setCredErr(null);
+    setGoogleAttempted(true);
+    await signInWithGoogle();
+  };
+
   const handlePasswordSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setCredErr(null);
+    setGoogleAttempted(false);
+    clearAuthError();
+    if (!credEmail.trim() || !credPassword) {
+      setCredErr('Please enter both your email address and password.');
+      return;
+    }
     try {
-      await loginWithPassword(credEmail, credPassword);
+      await loginWithPassword(credEmail.trim(), credPassword);
     } catch (err) {
       setCredErr(err instanceof Error ? err.message : 'Sign-in failed.');
     }
@@ -74,14 +88,28 @@ export function AccessGateView({ compact = false }: AccessGateViewProps) {
   const handlePasswordRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setCredErr(null);
+    setGoogleAttempted(false);
+    clearAuthError();
+    if (!displayName.trim()) {
+      setCredErr('Full name is required.');
+      return;
+    }
+    if (!credEmail.trim()) {
+      setCredErr('Email address is required.');
+      return;
+    }
+    if (credPassword.length < 8) {
+      setCredErr('Password must be at least 8 characters long.');
+      return;
+    }
     try {
       await registerWithPassword({
-        email: credEmail,
+        email: credEmail.trim(),
         password: credPassword,
-        displayName,
-        designation,
-        branchName,
-        requestNote,
+        displayName: displayName.trim(),
+        designation: designation.trim(),
+        branchName: branchName.trim(),
+        requestNote: requestNote.trim(),
       });
     } catch (err) {
       setCredErr(err instanceof Error ? err.message : 'Registration failed.');
@@ -95,10 +123,10 @@ export function AccessGateView({ compact = false }: AccessGateViewProps) {
     setSubmitMsg(null);
     try {
       await submitAccessRequest({
-        displayName,
-        designation,
-        branchName,
-        requestNote,
+        displayName: displayName.trim(),
+        designation: designation.trim(),
+        branchName: branchName.trim(),
+        requestNote: requestNote.trim(),
       });
       setSubmitMsg(
         profile
@@ -143,15 +171,23 @@ export function AccessGateView({ compact = false }: AccessGateViewProps) {
         </div>
 
         {/* Google Sign-In */}
-        <button
-          type="button"
-          onClick={signInWithGoogle}
-          disabled={authBusy}
-          className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-gradient-to-r from-blue-700 via-purple-700 to-blue-800 hover:from-blue-800 hover:to-purple-800 rounded-xl shadow-sm transition-all cursor-pointer disabled:opacity-60"
-        >
-          <LogIn className="w-4 h-4" />
-          {authBusy ? 'Signing in...' : 'Continue with Google Sign-In'}
-        </button>
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={handleGoogleSignIn}
+            disabled={authBusy}
+            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-gradient-to-r from-blue-700 via-purple-700 to-blue-800 hover:from-blue-800 hover:to-purple-800 rounded-xl shadow-sm transition-all cursor-pointer disabled:opacity-60"
+          >
+            <LogIn className="w-4 h-4" />
+            {authBusy && googleAttempted ? 'Signing in...' : 'Continue with Google Sign-In'}
+          </button>
+
+          {googleAttempted && authError && (
+            <p role="alert" className="text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+              {authError}
+            </p>
+          )}
+        </div>
 
         <div className="flex items-center gap-3 text-[11px] text-blue-900/60">
           <div className="h-px flex-1 bg-blue-200" />
@@ -166,6 +202,8 @@ export function AccessGateView({ compact = false }: AccessGateViewProps) {
             onClick={() => {
               setTab('signin');
               setCredErr(null);
+              setGoogleAttempted(false);
+              clearAuthError();
             }}
             className={`flex-1 py-1.5 text-xs font-semibold rounded-lg cursor-pointer transition-all ${
               tab === 'signin'
@@ -180,6 +218,8 @@ export function AccessGateView({ compact = false }: AccessGateViewProps) {
             onClick={() => {
               setTab('register');
               setCredErr(null);
+              setGoogleAttempted(false);
+              clearAuthError();
             }}
             className={`flex-1 py-1.5 text-xs font-semibold rounded-lg cursor-pointer transition-all ${
               tab === 'register'
@@ -192,7 +232,7 @@ export function AccessGateView({ compact = false }: AccessGateViewProps) {
         </div>
 
         {tab === 'signin' ? (
-          <form onSubmit={handlePasswordSignIn} className="space-y-3">
+          <form onSubmit={handlePasswordSignIn} className="space-y-3" noValidate>
             <input
               type="email"
               required
@@ -222,8 +262,8 @@ export function AccessGateView({ compact = false }: AccessGateViewProps) {
               </button>
             </div>
 
-            {(credErr || authError) && (
-              <p className="text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            {(credErr || (!googleAttempted && authError)) && (
+              <p role="alert" className="text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
                 {credErr || authError}
               </p>
             )}
@@ -238,7 +278,7 @@ export function AccessGateView({ compact = false }: AccessGateViewProps) {
             </button>
           </form>
         ) : (
-          <form onSubmit={handlePasswordRegister} className="space-y-3">
+          <form onSubmit={handlePasswordRegister} className="space-y-3" noValidate>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <input
                 type="text"
@@ -307,8 +347,8 @@ export function AccessGateView({ compact = false }: AccessGateViewProps) {
               className="w-full px-3 py-2 text-xs border border-blue-200 rounded-lg bg-white text-blue-950 focus:outline-none focus:border-purple-600"
             />
 
-            {(credErr || authError) && (
-              <p className="text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            {(credErr || (!googleAttempted && authError)) && (
+              <p role="alert" className="text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
                 {credErr || authError}
               </p>
             )}

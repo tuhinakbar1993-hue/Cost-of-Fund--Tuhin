@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Archive, Check, Lock, LogOut, ShieldCheck } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Archive, Check, Lock, LogIn, LogOut, ShieldCheck } from 'lucide-react';
 import { saveAs } from 'file-saver';
 import { loadSavedSettings, saveSettings } from './data/defaults';
 import { loadSampleCaseBundle, SAMPLE_AS_ON_DATE } from './data/sampleCase';
@@ -24,6 +24,7 @@ import { OutputsStep } from './ui/OutputsStep';
 import { ReviewStep } from './ui/ReviewStep';
 import { SelfTestModal } from './ui/SelfTestModal';
 import { SettingsStep } from './ui/SettingsStep';
+import { SignInModal, SignInModalTab } from './ui/SignInModal';
 import { UploadStep } from './ui/UploadStep';
 import { WelcomeScreen } from './ui/WelcomeScreen';
 
@@ -52,6 +53,8 @@ export default function App() {
   const [step, setStep] = useState<WorkflowStep>(1);
   const [showSelfTest, setShowSelfTest] = useState(false);
   const [showAdminLogin, setShowAdminLogin] = useState(false);
+  const [signInModalTab, setSignInModalTab] = useState<SignInModalTab | null>(null);
+  const wasAuthorizedRef = useRef(false);
 
   const [ledgers, setLedgers] = useState<LedgerReport[]>([]);
   const [outstanding, setOutstanding] = useState<OutstandingReport | null>(null);
@@ -66,6 +69,18 @@ export default function App() {
     () => allUsers.filter((u) => u.role !== 'super_admin' && u.status === 'pending').length,
     [allUsers]
   );
+
+  // Redirect newly authorized users to their permitted dashboard
+  useEffect(() => {
+    const prev = wasAuthorizedRef.current;
+    wasAuthorizedRef.current = canAccessWorkspace;
+
+    if (!prev && canAccessWorkspace) {
+      setSignInModalTab(null);
+      setShowAdminLogin(false);
+      setScreen((curr) => (curr === 'welcome' ? (isSuperAdmin ? 'admin' : 'workflow') : curr));
+    }
+  }, [canAccessWorkspace, isSuperAdmin]);
 
   // Persist settings safely
   useEffect(() => {
@@ -222,6 +237,17 @@ export default function App() {
     />
   );
 
+  const signInModal = signInModalTab && (
+    <SignInModal
+      initialTab={signInModalTab}
+      onClose={() => setSignInModalTab(null)}
+      onAuthorized={(role) => {
+        setSignInModalTab(null);
+        setScreen(role === 'super_admin' ? 'admin' : 'workflow');
+      }}
+    />
+  );
+
   if (screen === 'welcome') {
     return (
       <>
@@ -234,11 +260,13 @@ export default function App() {
           onOpenSelfTest={() => setShowSelfTest(true)}
           onOpenAdmin={() => setScreen('admin')}
           onOpenAdminLogin={() => setShowAdminLogin(true)}
+          onOpenSignIn={(initialTab = 'signin') => setSignInModalTab(initialTab)}
           loadingSample={loadingSample}
           sampleError={sampleError}
         />
         {showSelfTest && <SelfTestModal onClose={() => setShowSelfTest(false)} />}
         {adminModal}
+        {signInModal}
       </>
     );
   }
@@ -330,7 +358,7 @@ export default function App() {
               </button>
             )}
 
-            {isSignedIn && (
+            {isSignedIn ? (
               <div className="flex items-center gap-2">
                 <span className="hidden lg:inline-block text-xs font-medium text-blue-900/80 max-w-[160px] truncate">
                   {profile?.displayName ||
@@ -351,6 +379,15 @@ export default function App() {
                   <span className="hidden sm:inline">Sign Out</span>
                 </button>
               </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSignInModalTab('signin')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-blue-700 to-purple-700 hover:from-blue-800 hover:to-purple-800 rounded-lg shadow-xs cursor-pointer transition-colors whitespace-nowrap"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                Sign in
+              </button>
             )}
           </div>
         </div>
@@ -527,6 +564,7 @@ export default function App() {
 
       {showSelfTest && <SelfTestModal onClose={() => setShowSelfTest(false)} />}
       {adminModal}
+      {signInModal}
     </div>
   );
 }

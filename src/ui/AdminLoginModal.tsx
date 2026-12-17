@@ -40,9 +40,23 @@ export function AdminLoginModal({ onClose, onSuccess }: AdminLoginModalProps) {
     };
   }, []);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
+      setError('Administrator email and password are required.');
+      return;
+    }
 
     if (setupRequired) {
       if (password.length < 8) {
@@ -58,25 +72,39 @@ export function AdminLoginModal({ onClose, onSuccess }: AdminLoginModalProps) {
     setSubmitting(true);
     try {
       if (setupRequired) {
-        await claimAdminCredentials(email, password);
+        await claimAdminCredentials(trimmedEmail, password);
       } else {
-        await loginAsAdmin(email, password);
+        await loginAsAdmin(trimmedEmail, password);
       }
       onSuccess();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Authentication failed.');
+      const msg = err instanceof Error ? err.message : 'Authentication failed.';
+      if (setupRequired && msg.toLowerCase().includes('already configured')) {
+        setSetupRequired(false);
+        setError('Administrator password is already configured. Please sign in.');
+      } else {
+        setError(msg);
+      }
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-blue-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white border border-blue-200 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden animate-fade-scale">
-        <div className="px-6 py-4 bg-gradient-to-r from-blue-900 via-purple-900 to-blue-950 text-white flex items-center justify-between">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="admin-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 bg-blue-950/60 backdrop-blur-xs overflow-y-auto flex items-center justify-center p-3 sm:p-4"
+    >
+      <div className="bg-white border border-blue-200 rounded-2xl max-w-md w-full max-h-[92vh] overflow-y-auto shadow-2xl animate-fade-scale my-auto">
+        <div className="px-6 py-4 bg-gradient-to-r from-blue-900 via-purple-900 to-blue-950 text-white flex items-center justify-between sticky top-0 z-10">
           <div className="flex items-center gap-2.5">
             <ShieldCheck className="w-5 h-5 text-white" />
-            <h2 className="text-base font-bold tracking-tight">
+            <h2 id="admin-modal-title" className="text-base font-bold tracking-tight">
               {setupRequired ? 'Administrator Initial Setup' : 'Private Administrator Access'}
             </h2>
           </div>
@@ -90,7 +118,7 @@ export function AdminLoginModal({ onClose, onSuccess }: AdminLoginModalProps) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-6 space-y-4" noValidate>
           {checkingStatus ? (
             <div className="py-8 text-center text-sm text-blue-900/75">
               Checking administrator security configuration...
@@ -159,7 +187,7 @@ export function AdminLoginModal({ onClose, onSuccess }: AdminLoginModalProps) {
               )}
 
               {error && (
-                <p className="text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">
+                <p role="alert" className="text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">
                   {error}
                 </p>
               )}

@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import { auth, googleProvider } from './client';
 
@@ -45,6 +45,7 @@ interface AuthContextValue {
   profileLoading: boolean;
   authBusy: boolean;
   authError: string | null;
+  clearAuthError: () => void;
   isSuperAdmin: boolean;
   isApproved: boolean;
   canAccessWorkspace: boolean;
@@ -52,7 +53,7 @@ interface AuthContextValue {
   auditLogs: AuditLogRecord[];
   adminLoading: boolean;
   signInWithGoogle: () => Promise<void>;
-  loginWithPassword: (email: string, password: string) => Promise<void>;
+  loginWithPassword: (email: string, password: string) => Promise<UserProfileRecord>;
   registerWithPassword: (input: {
     email: string;
     password: string;
@@ -60,9 +61,9 @@ interface AuthContextValue {
     designation: string;
     branchName: string;
     requestNote: string;
-  }) => Promise<void>;
-  loginAsAdmin: (email: string, password: string) => Promise<void>;
-  claimAdminCredentials: (email: string, password: string) => Promise<void>;
+  }) => Promise<UserProfileRecord>;
+  loginAsAdmin: (email: string, password: string) => Promise<UserProfileRecord>;
+  claimAdminCredentials: (email: string, password: string) => Promise<UserProfileRecord>;
   signOutUser: () => Promise<void>;
   submitAccessRequest: (input: {
     displayName: string;
@@ -99,18 +100,53 @@ export async function getActiveAuthToken(): Promise<string | null> {
   return null;
 }
 
+function formatGoogleAuthError(err: unknown): string {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code || '')
+      : '';
+  switch (code) {
+    case 'auth/popup-closed-by-user':
+      return 'Google Sign-In pop-up was closed before sign-in finished. Please try again or use Email & Password.';
+    case 'auth/cancelled-popup-request':
+      return 'Another sign-in pop-up is already open. Please complete or close it and try again.';
+    case 'auth/popup-blocked':
+      return 'Your browser blocked the Google Sign-In pop-up. Please allow pop-ups for this site or sign in with Email & Password.';
+    case 'auth/unauthorized-domain':
+      return 'Google Sign-In is not enabled for this host domain. Please sign in with Email & Password.';
+    case 'auth/network-request-failed':
+      return 'Network error while contacting Google Sign-In. Please check your connection and retry.';
+    case 'auth/operation-not-allowed':
+      return 'Google Sign-In is disabled for this project. Please use Email & Password sign-in.';
+    case 'auth/account-exists-with-different-credential':
+      return 'An account already exists with this email under another sign-in method.';
+    default:
+      return err instanceof Error && err.message
+        ? err.message
+        : 'Google Sign-In failed. Please try again or use Email & Password.';
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   // Server-issued HMAC session token kept strictly in JS memory (never localStorage/sessionStorage)
   const [serverToken, setServerTokenState] = useState<string | null>(null);
+  const serverTokenRef = useRef<string | null>(null);
 
   const setServerToken = useCallback((next: string | null) => {
     inMemoryServerToken = next;
+    serverTokenRef.current = next;
     setServerTokenState(next);
   }, []);
 
   const [profile, setProfile] = useState<UserProfileRecord | null>(null);
+  const profileRef = useRef<UserProfileRecord | null>(null);
+  const updateProfile = useCallback((next: UserProfileRecord | null) => {
+    profileRef.current = next;
+    setProfile(next);
+  }, []);
+
   const [profileLoading, setProfileLoading] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -119,51 +155,61 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
   const [adminLoading, setAdminLoading] = useState(false);
 
+  const clearAuthError = useCallback(() => {
+    setAuthError(null);
+  }, []);
+
   const isSignedIn = Boolean(serverToken || firebaseUser);
   const isSuperAdmin = Boolean(profile?.role === 'super_admin' && profile?.status === 'approved');
   const isApproved = Boolean(isSuperAdmin || profile?.status === 'approved');
   const canAccessWorkspace = Boolean(authReady && isSignedIn && isApproved);
 
   const getIdToken = useCallback(async (): Promise<string | null> => {
-    if (serverToken) return serverToken;
-    if (firebaseUser) {
-      return await firebaseUser.getIdToken();
+    if (serverTokenRef.current) return serverTokenRef.current;
+    if (auth.currentUser) {
+      return await auth.currentUser.getIdToken();
     }
     return null;
-  }, [serverToken, firebaseUser]);
+  }, []);
 
-  // Listen to Firebase Auth state (Google Sign-In)
+  // Listen to Firebase Auth state once on mount (Google Sign-In)
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (user) => {
-      setFirebaseUser(user);
-      setAuthReady(true);
-      if (!user && !serverToken) {
-        setProfile(null);
-        setAllUsers([]);
-        setAuditLogs([]);
+    const unsub = onAuthStateChanged(
+      auth,
+      (user) => {
+        setFirebaseUser(user);
+        setAuthReady(true);
+        if (!user && !serverTokenRef.current) {
+          updateProfile(null);
+          setAllUsers([]);
+          setAuditLogs([]);
+        }
+      },
+      () => {
+        setAuthReady(true);
       }
-    });
+    );
     return unsub;
-  }, [serverToken]);
+  }, [updateProfile]);
 
   const syncSession = useCallback(
     async (silent = false) => {
       const token = await getIdToken();
       if (!token) {
-        setProfile(null);
+        updateProfile(null);
         setProfileLoading(false);
         return;
       }
 
-      if (!silent) setProfileLoading(true);
+      if (!silent && !profileRef.current) setProfileLoading(true);
       try {
         const res = await fetch('/api/auth/session', {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!res.ok) {
-          if (serverToken) {
+          if (serverTokenRef.current) {
             setServerToken(null);
-            setProfile(null);
+            updateProfile(null);
           }
           return;
         }
@@ -173,30 +219,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           user: UserProfileRecord | null;
         };
         if (!data.authenticated) {
-          if (serverToken) setServerToken(null);
-          setProfile(null);
+          if (serverTokenRef.current) setServerToken(null);
+          updateProfile(null);
         } else {
-          setProfile(data.user);
+          updateProfile(data.user);
         }
       } catch {
         // Keep existing state on transient network glitch
       } finally {
-        if (!silent) setProfileLoading(false);
+        setProfileLoading(false);
       }
     },
-    [getIdToken, serverToken]
+    [getIdToken, setServerToken, updateProfile]
   );
 
-  // Sync profile immediately on auth token changes and periodically to enforce Decline/Remove
+  // Sync profile immediately on auth state changes and periodically to enforce Decline/Remove
   useEffect(() => {
     if (!authReady) return;
     if (!isSignedIn) {
-      setProfile(null);
+      updateProfile(null);
       setProfileLoading(false);
       return;
     }
 
-    void syncSession(false);
+    void syncSession(Boolean(profileRef.current));
 
     const onFocus = () => void syncSession(true);
     window.addEventListener('focus', onFocus);
@@ -206,7 +252,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener('focus', onFocus);
       window.clearInterval(interval);
     };
-  }, [authReady, isSignedIn, syncSession]);
+  }, [authReady, isSignedIn, serverToken, firebaseUser, syncSession, updateProfile]);
 
   const refreshAdminData = useCallback(async () => {
     if (!isSuperAdmin) {
@@ -257,43 +303,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setServerToken(null);
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Google Sign-In failed.';
-      setAuthError(msg);
+      setAuthError(formatGoogleAuthError(err));
     } finally {
       setAuthBusy(false);
     }
-  }, []);
+  }, [setServerToken]);
 
-  const loginWithPassword = useCallback(async (email: string, password: string) => {
-    setAuthBusy(true);
-    setAuthError(null);
-    try {
-      if (auth.currentUser) {
-        await signOut(auth).catch(() => {});
+  const loginWithPassword = useCallback(
+    async (email: string, password: string): Promise<UserProfileRecord> => {
+      setAuthBusy(true);
+      setAuthError(null);
+      try {
+        if (auth.currentUser) {
+          await signOut(auth).catch(() => {});
+        }
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email.trim(), password }),
+        });
+        const body = (await res.json().catch(() => ({}))) as {
+          token?: string;
+          user?: UserProfileRecord;
+          error?: string;
+        };
+        if (!res.ok || !body.token || !body.user) {
+          throw new Error(body.error || 'Sign-in failed.');
+        }
+        setServerToken(body.token);
+        updateProfile(body.user);
+        return body.user;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Sign-in failed.';
+        setAuthError(msg);
+        throw err;
+      } finally {
+        setAuthBusy(false);
       }
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-      const body = (await res.json().catch(() => ({}))) as {
-        token?: string;
-        user?: UserProfileRecord;
-        error?: string;
-      };
-      if (!res.ok || !body.token || !body.user) {
-        throw new Error(body.error || 'Sign-in failed.');
-      }
-      setServerToken(body.token);
-      setProfile(body.user);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Sign-in failed.';
-      setAuthError(msg);
-      throw err;
-    } finally {
-      setAuthBusy(false);
-    }
-  }, []);
+    },
+    [setServerToken, updateProfile]
+  );
 
   const registerWithPassword = useCallback(
     async (input: {
@@ -303,7 +352,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       designation: string;
       branchName: string;
       requestNote: string;
-    }) => {
+    }): Promise<UserProfileRecord> => {
       setAuthBusy(true);
       setAuthError(null);
       try {
@@ -313,7 +362,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const res = await fetch('/api/auth/register-credentials', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(input),
+          body: JSON.stringify({
+            ...input,
+            email: input.email.trim(),
+            displayName: input.displayName.trim(),
+            designation: input.designation.trim(),
+            branchName: input.branchName.trim(),
+            requestNote: input.requestNote.trim(),
+          }),
         });
         const body = (await res.json().catch(() => ({}))) as {
           token?: string;
@@ -324,7 +380,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           throw new Error(body.error || 'Registration failed.');
         }
         setServerToken(body.token);
-        setProfile(body.user);
+        updateProfile(body.user);
+        return body.user;
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Registration failed.';
         setAuthError(msg);
@@ -333,69 +390,77 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAuthBusy(false);
       }
     },
-    []
+    [setServerToken, updateProfile]
   );
 
-  const loginAsAdmin = useCallback(async (email: string, password: string) => {
-    setAuthBusy(true);
-    setAuthError(null);
-    try {
-      if (auth.currentUser) {
-        await signOut(auth).catch(() => {});
+  const loginAsAdmin = useCallback(
+    async (email: string, password: string): Promise<UserProfileRecord> => {
+      setAuthBusy(true);
+      setAuthError(null);
+      try {
+        if (auth.currentUser) {
+          await signOut(auth).catch(() => {});
+        }
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email.trim(), password }),
+        });
+        const body = (await res.json().catch(() => ({}))) as {
+          token?: string;
+          user?: UserProfileRecord;
+          error?: string;
+        };
+        if (!res.ok || !body.token || !body.user) {
+          throw new Error(body.error || 'Administrator login failed.');
+        }
+        setServerToken(body.token);
+        updateProfile(body.user);
+        return body.user;
+      } finally {
+        setAuthBusy(false);
       }
-      const res = await fetch('/api/admin/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-      const body = (await res.json().catch(() => ({}))) as {
-        token?: string;
-        user?: UserProfileRecord;
-        error?: string;
-      };
-      if (!res.ok || !body.token || !body.user) {
-        throw new Error(body.error || 'Administrator login failed.');
-      }
-      setServerToken(body.token);
-      setProfile(body.user);
-    } finally {
-      setAuthBusy(false);
-    }
-  }, []);
+    },
+    [setServerToken, updateProfile]
+  );
 
-  const claimAdminCredentials = useCallback(async (email: string, password: string) => {
-    setAuthBusy(true);
-    setAuthError(null);
-    try {
-      if (auth.currentUser) {
-        await signOut(auth).catch(() => {});
+  const claimAdminCredentials = useCallback(
+    async (email: string, password: string): Promise<UserProfileRecord> => {
+      setAuthBusy(true);
+      setAuthError(null);
+      try {
+        if (auth.currentUser) {
+          await signOut(auth).catch(() => {});
+        }
+        const res = await fetch('/api/admin/claim', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email.trim(), password }),
+        });
+        const body = (await res.json().catch(() => ({}))) as {
+          token?: string;
+          user?: UserProfileRecord;
+          error?: string;
+        };
+        if (!res.ok || !body.token || !body.user) {
+          throw new Error(body.error || 'Administrator setup failed.');
+        }
+        setServerToken(body.token);
+        updateProfile(body.user);
+        return body.user;
+      } finally {
+        setAuthBusy(false);
       }
-      const res = await fetch('/api/admin/claim', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-      const body = (await res.json().catch(() => ({}))) as {
-        token?: string;
-        user?: UserProfileRecord;
-        error?: string;
-      };
-      if (!res.ok || !body.token || !body.user) {
-        throw new Error(body.error || 'Administrator setup failed.');
-      }
-      setServerToken(body.token);
-      setProfile(body.user);
-    } finally {
-      setAuthBusy(false);
-    }
-  }, []);
+    },
+    [setServerToken, updateProfile]
+  );
 
   const signOutUser = useCallback(async () => {
     setAuthBusy(true);
     setAuthError(null);
     try {
       setServerToken(null);
-      setProfile(null);
+      updateProfile(null);
       setAllUsers([]);
       setAuditLogs([]);
       if (auth.currentUser) {
@@ -404,7 +469,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setAuthBusy(false);
     }
-  }, []);
+  }, [setServerToken, updateProfile]);
 
   const submitAccessRequest = useCallback(
     async (input: {
@@ -432,9 +497,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!res.ok || !body.user) {
         throw new Error(body.error || 'Failed to submit access request.');
       }
-      setProfile(body.user);
+      updateProfile(body.user);
     },
-    [firebaseUser]
+    [firebaseUser, updateProfile]
   );
 
   const updateUserStatus = useCallback(
@@ -498,6 +563,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         profileLoading,
         authBusy,
         authError,
+        clearAuthError,
         isSuperAdmin,
         isApproved,
         canAccessWorkspace,

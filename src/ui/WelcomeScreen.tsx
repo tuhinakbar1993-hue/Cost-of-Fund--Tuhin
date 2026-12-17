@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   ArrowRight,
   FileSpreadsheet,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { SUPER_ADMIN_NAME, useAuth } from '../firebase/authContext';
 import { AccessGateView } from './AccessGateView';
+import type { SignInModalTab } from './SignInModal';
 
 interface WelcomeScreenProps {
   onStart: () => void;
@@ -20,6 +21,7 @@ interface WelcomeScreenProps {
   onOpenSelfTest: () => void;
   onOpenAdmin: () => void;
   onOpenAdminLogin: () => void;
+  onOpenSignIn: (initialTab?: SignInModalTab) => void;
   loadingSample: boolean;
   sampleError: string | null;
 }
@@ -30,14 +32,13 @@ export function WelcomeScreen({
   onOpenSelfTest,
   onOpenAdmin,
   onOpenAdminLogin,
+  onOpenSignIn,
   loadingSample,
   sampleError,
 }: WelcomeScreenProps) {
   const [imgFailed, setImgFailed] = useState(false);
-  const accessSectionRef = useRef<HTMLDivElement>(null);
 
   const {
-    authReady,
     firebaseUser,
     isSignedIn,
     profile,
@@ -46,10 +47,6 @@ export function WelcomeScreen({
     authBusy,
     signOutUser,
   } = useAuth();
-
-  const scrollToAccess = () => {
-    accessSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
 
   return (
     <div className="app-backdrop text-blue-950 flex flex-col justify-between">
@@ -69,7 +66,7 @@ export function WelcomeScreen({
             </a>
             <button
               type="button"
-              onClick={canAccessWorkspace ? onStart : scrollToAccess}
+              onClick={canAccessWorkspace ? onStart : () => onOpenSignIn('signin')}
               className="hover:text-purple-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Workspace
@@ -104,7 +101,7 @@ export function WelcomeScreen({
             ) : isSignedIn ? (
               <button
                 type="button"
-                onClick={scrollToAccess}
+                onClick={() => onOpenSignIn('signin')}
                 className="px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-purple-700 to-red-600 hover:from-purple-800 hover:to-red-700 rounded-lg shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Access Status
@@ -112,8 +109,8 @@ export function WelcomeScreen({
             ) : (
               <button
                 type="button"
-                onClick={scrollToAccess}
-                disabled={authBusy || !authReady}
+                onClick={() => onOpenSignIn('signin')}
+                disabled={authBusy}
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-blue-700 to-purple-700 hover:from-blue-800 hover:to-purple-800 rounded-lg shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
               >
                 <LogIn className="w-3.5 h-3.5" />
@@ -194,8 +191,8 @@ export function WelcomeScreen({
                     {!isSignedIn ? (
                       <button
                         type="button"
-                        onClick={scrollToAccess}
-                        disabled={authBusy || !authReady}
+                        onClick={() => onOpenSignIn('signin')}
+                        disabled={authBusy}
                         className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-gradient-to-r from-blue-700 via-purple-700 to-blue-800 hover:from-blue-800 hover:to-purple-800 rounded-xl shadow-md shadow-blue-900/15 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
                       >
                         <LogIn className="w-4 h-4" />
@@ -205,7 +202,7 @@ export function WelcomeScreen({
                     ) : (
                       <button
                         type="button"
-                        onClick={scrollToAccess}
+                        onClick={() => onOpenSignIn('signin')}
                         className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-gradient-to-r from-purple-700 to-red-600 hover:from-purple-800 hover:to-red-700 rounded-xl shadow-md transition-all duration-200 cursor-pointer whitespace-nowrap"
                       >
                         View Access Status
@@ -338,7 +335,7 @@ export function WelcomeScreen({
 
           {/* Access Registration / Status Gate when not yet authorized */}
           {!canAccessWorkspace && (
-            <section ref={accessSectionRef} className="pt-2">
+            <section className="pt-2">
               <AccessGateView />
             </section>
           )}

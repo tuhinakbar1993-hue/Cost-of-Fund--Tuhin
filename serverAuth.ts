@@ -559,7 +559,7 @@ export function registerAuthAndAdminRoutes(
     res.json({ token, user: profile });
   });
 
-  // Ordinary / Admin-Added User Email + Password Login
+  // Ordinary / Admin-Added User (and configured Super Admin) Email + Password Login
   app.post('/api/auth/login', (req, res) => {
     const ip = getClientIp(req);
     if (isRateLimited(ip)) {
@@ -575,22 +575,88 @@ export function registerAuthAndAdminRoutes(
       return;
     }
 
-    // Super Admin must authenticate exclusively through the private admin endpoint
+    if (!isValidEmailFormat(email)) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+
+    const store = loadStore();
+
+    // Super Administrator authentication check
     if (email === SUPER_ADMIN_EMAIL) {
+      const envPassword = process.env.SUPER_ADMIN_PASSWORD?.trim();
+      if (!envPassword && !store.adminPasswordHash) {
+        res.status(412).json({
+          error:
+            'Administrator password has not been configured yet. Switch to the Administrator tab to complete initial setup.',
+          code: 'ADMIN_SETUP_REQUIRED',
+        });
+        return;
+      }
+
+      const passwordMatches = envPassword
+        ? verifyEnvSecret(password, envPassword)
+        : verifyPasswordHash(password, store.adminPasswordHash);
+
+      if (!passwordMatches) {
+        recordFailedAttempt(ip);
+        res.status(401).json({ error: 'Invalid email or password.' });
+        return;
+      }
+
+      clearAttempts(ip);
+      const profile = buildSuperAdminProfile();
+      const token = issueSessionToken({
+        uid: profile.uid,
+        email: profile.email,
+        role: 'super_admin',
+      });
+      res.json({ token, user: profile });
+      return;
+    }
+
+    const record = findUserByEmail(store, email);
+    if (!record) {
       recordFailedAttempt(ip);
       res.status(401).json({ error: 'Invalid email or password.' });
       return;
     }
 
-    const store = loadStore();
-    const record = findUserByEmail(store, email);
-    if (!record || !record.passwordHash || !verifyPasswordHash(password, record.passwordHash)) {
+    if (!record.passwordHash) {
+      recordFailedAttempt(ip);
+      res.status(401).json({
+        error:
+          'This account uses Google Sign-In. Please click "Continue with Google Sign-In" instead.',
+      });
+      return;
+    }
+
+    if (!verifyPasswordHash(password, record.passwordHash)) {
       recordFailedAttempt(ip);
       res.status(401).json({ error: 'Invalid email or password.' });
       return;
     }
 
     clearAttempts(ip);
+
+    if (record.status === 'declined') {
+      res.status(403).json({
+        error:
+          'Your access request was declined by the Super Administrator. Application access is restricted.',
+        code: 'ACCOUNT_DECLINED',
+      });
+      return;
+    }
+
+    if (record.status === 'removed') {
+      res.status(403).json({
+        error:
+          'Your application access has been revoked by the Super Administrator. Please contact the administrator.',
+        code: 'ACCOUNT_REMOVED',
+      });
+      return;
+    }
+
     const token = issueSessionToken({
       uid: record.uid,
       email: record.email,
