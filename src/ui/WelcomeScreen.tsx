@@ -5,23 +5,15 @@ import {
   FlaskConical,
   FolderOpen,
   Layers,
-  Lock,
-  LogIn,
-  LogOut,
-  ShieldCheck,
   Zap,
 } from 'lucide-react';
-import { SUPER_ADMIN_NAME, useAuth } from '../firebase/authContext';
-import { AccessGateView } from './AccessGateView';
-import type { SignInModalTab } from './SignInModal';
+
+const DEVELOPER_NAME = 'Mohammad Towhidul Akbar Tuhin';
 
 interface WelcomeScreenProps {
   onStart: () => void;
   onLoadSample: () => Promise<void>;
   onOpenSelfTest: () => void;
-  onOpenAdmin: () => void;
-  onOpenAdminLogin: () => void;
-  onOpenSignIn: (initialTab?: SignInModalTab) => void;
   loadingSample: boolean;
   sampleError: string | null;
 }
@@ -30,23 +22,10 @@ export function WelcomeScreen({
   onStart,
   onLoadSample,
   onOpenSelfTest,
-  onOpenAdmin,
-  onOpenAdminLogin,
-  onOpenSignIn,
   loadingSample,
   sampleError,
 }: WelcomeScreenProps) {
   const [imgFailed, setImgFailed] = useState(false);
-
-  const {
-    firebaseUser,
-    isSignedIn,
-    profile,
-    isSuperAdmin,
-    canAccessWorkspace,
-    authBusy,
-    signOutUser,
-  } = useAuth();
 
   return (
     <div className="app-backdrop text-blue-950 flex flex-col justify-between">
@@ -66,7 +45,7 @@ export function WelcomeScreen({
             </a>
             <button
               type="button"
-              onClick={canAccessWorkspace ? onStart : () => onOpenSignIn('signin')}
+              onClick={onStart}
               className="hover:text-purple-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Workspace
@@ -78,45 +57,16 @@ export function WelcomeScreen({
             >
               Self-Test
             </button>
-            {isSuperAdmin && (
-              <button
-                type="button"
-                onClick={onOpenAdmin}
-                className="text-purple-800 font-semibold hover:text-red-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Admin Panel
-              </button>
-            )}
           </nav>
 
           <div className="flex items-center gap-3 shrink-0">
-            {canAccessWorkspace ? (
-              <button
-                type="button"
-                onClick={onStart}
-                className="px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-blue-700 to-purple-700 hover:from-blue-800 hover:to-purple-800 rounded-lg shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Open Workspace
-              </button>
-            ) : isSignedIn ? (
-              <button
-                type="button"
-                onClick={() => onOpenSignIn('signin')}
-                className="px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-purple-700 to-red-600 hover:from-purple-800 hover:to-red-700 rounded-lg shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Access Status
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onOpenSignIn('signin')}
-                disabled={authBusy}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-blue-700 to-purple-700 hover:from-blue-800 hover:to-purple-800 rounded-lg shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
-              >
-                <LogIn className="w-3.5 h-3.5" />
-                Sign in
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={onStart}
+              className="px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-blue-700 to-purple-700 hover:from-blue-800 hover:to-purple-800 rounded-lg shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Open Workspace
+            </button>
           </div>
         </div>
       </header>
@@ -139,111 +89,46 @@ export function WelcomeScreen({
                 <p className="text-base sm:text-lg text-blue-950/80 leading-relaxed max-w-2xl animate-fade-slide-up animate-delay-2">
                   Precision Cost of Fund schedules and Settlement Summary generation for SAMD —
                   engineered with parallel bulk document extraction, audited financial formulas,
-                  exact bank print formatting, and role-enforced security.
+                  exact bank print formatting, and instant multi-format exports.
                 </p>
               </div>
 
               {/* Action Controls */}
               <div className="space-y-4 animate-fade-slide-up animate-delay-3">
-                {canAccessWorkspace ? (
-                  <div className="flex flex-wrap items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={onStart}
-                      className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-gradient-to-r from-blue-700 via-purple-700 to-blue-800 hover:from-blue-800 hover:to-purple-800 rounded-xl shadow-md shadow-blue-900/15 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer whitespace-nowrap"
-                    >
-                      Open Workspace
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={onStart}
+                    className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-gradient-to-r from-blue-700 via-purple-700 to-blue-800 hover:from-blue-800 hover:to-purple-800 rounded-xl shadow-md shadow-blue-900/15 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer whitespace-nowrap"
+                  >
+                    Open Workspace
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
 
-                    <button
-                      type="button"
-                      onClick={onLoadSample}
-                      disabled={loadingSample}
-                      className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-blue-900 bg-white border border-blue-200 hover:border-purple-400 hover:bg-blue-50/70 rounded-xl transition-all duration-200 hover:-translate-y-0.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
-                    >
-                      <FolderOpen className="w-4 h-4 text-purple-700" />
-                      {loadingSample ? 'Loading sample...' : 'Load sample case'}
-                    </button>
+                  <button
+                    type="button"
+                    onClick={onLoadSample}
+                    disabled={loadingSample}
+                    className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-blue-900 bg-white border border-blue-200 hover:border-purple-400 hover:bg-blue-50/70 rounded-xl transition-all duration-200 hover:-translate-y-0.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
+                  >
+                    <FolderOpen className="w-4 h-4 text-purple-700" />
+                    {loadingSample ? 'Loading sample...' : 'Load sample case'}
+                  </button>
 
-                    {isSuperAdmin && (
-                      <button
-                        type="button"
-                        onClick={onOpenAdmin}
-                        className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-purple-900 bg-purple-50 border border-purple-200 hover:bg-purple-100 rounded-xl transition-all duration-200 hover:-translate-y-0.5 cursor-pointer whitespace-nowrap"
-                      >
-                        <ShieldCheck className="w-4 h-4 text-purple-700" />
-                        Admin Panel
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={onOpenSelfTest}
-                      className="inline-flex items-center gap-2 px-4 py-3 text-sm font-medium text-blue-900/80 hover:text-red-700 transition-colors cursor-pointer whitespace-nowrap"
-                    >
-                      <FlaskConical className="w-4 h-4" />
-                      Run self-test
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap items-center gap-3">
-                    {!isSignedIn ? (
-                      <button
-                        type="button"
-                        onClick={() => onOpenSignIn('signin')}
-                        disabled={authBusy}
-                        className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-gradient-to-r from-blue-700 via-purple-700 to-blue-800 hover:from-blue-800 hover:to-purple-800 rounded-xl shadow-md shadow-blue-900/15 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
-                      >
-                        <LogIn className="w-4 h-4" />
-                        Sign In or Request Access
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => onOpenSignIn('signin')}
-                        className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-gradient-to-r from-purple-700 to-red-600 hover:from-purple-800 hover:to-red-700 rounded-xl shadow-md transition-all duration-200 cursor-pointer whitespace-nowrap"
-                      >
-                        View Access Status
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                )}
+                  <button
+                    type="button"
+                    onClick={onOpenSelfTest}
+                    className="inline-flex items-center gap-2 px-4 py-3 text-sm font-medium text-blue-900/80 hover:text-red-700 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <FlaskConical className="w-4 h-4" />
+                    Run self-test
+                  </button>
+                </div>
 
                 {sampleError && (
                   <p className="text-sm text-red-800 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5">
                     {sampleError}
                   </p>
-                )}
-
-                {isSignedIn && (
-                  <div className="pt-3 border-t border-blue-100 flex flex-wrap items-center justify-between gap-3 text-xs text-blue-900/75">
-                    <span>
-                      Signed in as{' '}
-                      <strong className="text-blue-950">
-                        {profile?.email || firebaseUser?.email}
-                      </strong>
-                      {' · '}
-                      Role:{' '}
-                      <strong className={isSuperAdmin ? 'text-purple-800' : 'text-blue-800'}>
-                        {isSuperAdmin
-                          ? 'Super Administrator'
-                          : profile?.status
-                            ? `User (${profile.status})`
-                            : 'Registration Pending'}
-                      </strong>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={signOutUser}
-                      className="inline-flex items-center gap-1 text-red-700 hover:text-red-800 font-semibold cursor-pointer"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                      Sign out
-                    </button>
-                  </div>
                 )}
               </div>
             </div>
@@ -257,7 +142,7 @@ export function WelcomeScreen({
                     {!imgFailed ? (
                       <img
                         src="/assets/aistudio/Tuhin_Pic_6c5894de.jpeg"
-                        alt={SUPER_ADMIN_NAME}
+                        alt={DEVELOPER_NAME}
                         referrerPolicy="no-referrer"
                         onError={() => setImgFailed(true)}
                         className="w-full aspect-[4/5] object-contain bg-white block"
@@ -273,10 +158,10 @@ export function WelcomeScreen({
                 {/* Exact Developer Credentials */}
                 <div className="text-center sm:text-left lg:text-center space-y-2">
                   <p className="text-xs font-semibold text-purple-800 tracking-wide">
-                    Creator &amp; Super Administrator
+                    Creator &amp; Developer
                   </p>
                   <h2 className="text-xl font-bold text-blue-950 tracking-tight">
-                    Mohammad Towhidul Akbar Tuhin
+                    {DEVELOPER_NAME}
                   </h2>
                   <p className="text-sm font-medium text-blue-900/90 leading-snug">
                     Officer, Sammilito Islami Bank PLC (Transferee of Assets &amp; Liabilities of
@@ -324,40 +209,21 @@ export function WelcomeScreen({
                 <Layers className="w-4 h-4" />
               </div>
               <h3 className="text-sm font-bold text-blue-950">
-                Exclusive Super Admin Access Governance
+                Cross-Report Audit &amp; Self-Test Verification
               </h3>
               <p className="text-xs text-blue-900/75 leading-relaxed">
-                User registration requests require explicit approval by Mohammad Towhidul Akbar
-                Tuhin, with real-time revocation and backend-enforced authorization.
+                Validates ledger, outstanding, and party performance figures side-by-side with live
+                editable overrides, built-in golden self-tests, and one-click ZIP packaging.
               </p>
             </div>
           </section>
-
-          {/* Access Registration / Status Gate when not yet authorized */}
-          {!canAccessWorkspace && (
-            <section className="pt-2">
-              <AccessGateView />
-            </section>
-          )}
         </div>
       </main>
 
       <footer className="border-t border-blue-200/80 glass-panel-strong">
         <div className="max-w-6xl mx-auto px-6 py-3.5 text-xs text-blue-900/75 flex flex-wrap items-center justify-between gap-3">
-          <span>Developed by Mohammad Towhidul Akbar Tuhin</span>
-          <div className="flex items-center gap-4">
-            <span>Sammilito Islami Bank PLC · Special Asset Management Division</span>
-            {!isSuperAdmin && (
-              <button
-                type="button"
-                onClick={onOpenAdminLogin}
-                className="inline-flex items-center gap-1 text-blue-900/70 hover:text-purple-800 font-medium cursor-pointer"
-              >
-                <Lock className="w-3 h-3" />
-                Administrator
-              </button>
-            )}
-          </div>
+          <span>Developed by {DEVELOPER_NAME}</span>
+          <span>Sammilito Islami Bank PLC · Special Asset Management Division</span>
         </div>
       </footer>
     </div>

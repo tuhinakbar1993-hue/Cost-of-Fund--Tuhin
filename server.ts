@@ -1,13 +1,9 @@
 import express from 'express';
-import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
-import { getApp, getApps, initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import { createAuthMiddlewares, registerAuthAndAdminRoutes } from './serverAuth.ts';
 
 dotenv.config();
 
@@ -15,30 +11,6 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = 3000;
-
-interface FirebaseAppletConfig {
-  projectId?: string;
-  firestoreDatabaseId?: string;
-}
-
-let firebaseCfg: FirebaseAppletConfig = {};
-try {
-  const cfgPath = path.join(__dirname, 'firebase-applet-config.json');
-  if (fs.existsSync(cfgPath)) {
-    firebaseCfg = JSON.parse(fs.readFileSync(cfgPath, 'utf-8')) as FirebaseAppletConfig;
-  }
-} catch (err) {
-  console.warn('Could not read firebase-applet-config.json:', err);
-}
-
-const adminApp =
-  firebaseCfg.projectId && firebaseCfg.projectId !== 'remixed-project-id'
-    ? getApps().length
-      ? getApp()
-      : initializeApp({ projectId: firebaseCfg.projectId })
-    : null;
-const adminAuth = adminApp ? getAuth(adminApp) : null;
-const { requireApprovedUser } = createAuthMiddlewares(adminAuth);
 
 const OCR_SCHEMAS: Record<string, { prompt: string; schema: Record<string, unknown> }> = {
   ledger: {
@@ -170,9 +142,7 @@ async function startServer() {
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '25mb' }));
 
-  registerAuthAndAdminRoutes(app, adminAuth);
-
-  app.post('/api/ocr', requireApprovedUser, async (req, res) => {
+  app.post('/api/ocr', async (req, res) => {
     try {
       const apiKey = process.env.GEMINI_API_KEY;
       if (!apiKey) {
