@@ -7,7 +7,7 @@ import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { createAuthMiddlewares, registerAuthAndAdminRoutes } from './serverAuth';
+import { createAuthMiddlewares, registerAuthAndAdminRoutes } from './serverAuth.ts';
 
 dotenv.config();
 
