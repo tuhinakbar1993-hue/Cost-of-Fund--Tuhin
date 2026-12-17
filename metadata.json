@@ -1,0 +1,8 @@
+{
+  "name": "Cost of Fund by Tuhin",
+  "description": "Cost of Fund & Settlement Summary generator for SAMD",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
