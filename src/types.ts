@@ -191,7 +191,8 @@ export interface AppSettings {
   niActText: string;
   artharinText: string;
 
-  remarks: string[]; // up to 5 lines
+  standardRemarks: string[];
+  remarks: string[];
 }
 
 export interface CofPeriodRow {

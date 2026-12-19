@@ -32,6 +32,7 @@ export function SettingsStep({
 }: SettingsStepProps) {
   const [newYear, setNewYear] = useState<string>('');
   const [newRate, setNewRate] = useState<string>('');
+  const [newStandardRemark, setNewStandardRemark] = useState<string>('');
   const [customRemark, setCustomRemark] = useState<string>('');
 
   const update = (patch: Partial<AppSettings>) => {
@@ -86,18 +87,50 @@ export function SettingsStep({
     update({ rates: nextRates });
   };
 
+  const standardRemarksList = settings.standardRemarks ?? STANDARD_REMARKS;
+
   const toggleStandardRemark = (text: string) => {
     const exists = settings.remarks.includes(text);
     if (exists) {
       update({ remarks: settings.remarks.filter((r) => r !== text) });
-    } else if (settings.remarks.length < 5) {
+    } else {
       update({ remarks: [...settings.remarks, text] });
     }
   };
 
+  const updateStandardRemark = (idx: number, nextValue: string) => {
+    const oldValue = standardRemarksList[idx];
+    const nextStandard = standardRemarksList.map((item, i) => (i === idx ? nextValue : item));
+    let nextSelected = settings.remarks;
+    if (oldValue && oldValue !== nextValue && settings.remarks.includes(oldValue)) {
+      const selectedIdx = settings.remarks.indexOf(oldValue);
+      nextSelected = settings.remarks.map((r, i) => (i === selectedIdx ? nextValue : r));
+    }
+    update({ standardRemarks: nextStandard, remarks: nextSelected });
+  };
+
+  const addStandardRemarkItem = () => {
+    const trimmed = newStandardRemark.trim();
+    if (!trimmed) return;
+    update({ standardRemarks: [...standardRemarksList, trimmed] });
+    setNewStandardRemark('');
+  };
+
+  const deleteStandardRemarkItem = (idx: number) => {
+    const removed = standardRemarksList[idx];
+    const nextStandard = standardRemarksList.filter((_, i) => i !== idx);
+    const nextSelected =
+      removed !== undefined ? settings.remarks.filter((r) => r !== removed) : settings.remarks;
+    update({ standardRemarks: nextStandard, remarks: nextSelected });
+  };
+
+  const resetStandardRemarks = () => {
+    update({ standardRemarks: [...STANDARD_REMARKS] });
+  };
+
   const addCustomRemark = () => {
     const trimmed = customRemark.trim();
-    if (!trimmed || settings.remarks.length >= 5) return;
+    if (!trimmed) return;
     update({ remarks: [...settings.remarks, trimmed] });
     setCustomRemark('');
   };
@@ -709,45 +742,93 @@ export function SettingsStep({
         {/* Remarks */}
         <div className="pt-4 border-t border-blue-200 grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="space-y-2">
-            <p className="text-xs font-bold text-blue-900">
-              Standard Remarks Pick-List (max 5)
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold text-blue-900">
+                Standard Remarks Pick-List ({standardRemarksList.length})
+              </p>
+              <button
+                type="button"
+                onClick={resetStandardRemarks}
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-purple-800 hover:underline cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                Reset defaults
+              </button>
+            </div>
             <div className="space-y-1.5">
-              {STANDARD_REMARKS.map((txt) => {
+              {standardRemarksList.map((txt, idx) => {
                 const checked = settings.remarks.includes(txt);
-                const disabled = !checked && settings.remarks.length >= 5;
                 return (
-                  <label
-                    key={txt}
-                    className={`flex items-start gap-2 text-xs cursor-pointer ${
-                      disabled ? 'opacity-50 cursor-not-allowed' : ''
-                    }`}
-                  >
+                  <div key={idx} className="flex items-center gap-2">
                     <input
                       type="checkbox"
                       checked={checked}
-                      disabled={disabled}
                       onChange={() => toggleStandardRemark(txt)}
-                      className="mt-0.5 accent-purple-700"
+                      aria-label={`Select remark ${idx + 1}`}
+                      className="accent-purple-700 shrink-0 cursor-pointer"
                     />
-                    <span className="text-blue-900/80">{txt}</span>
-                  </label>
+                    <input
+                      type="text"
+                      value={txt}
+                      onChange={(e) => updateStandardRemark(idx, e.target.value)}
+                      placeholder="Enter remark text..."
+                      aria-label={`Standard remark ${idx + 1}`}
+                      className="flex-1 px-2.5 py-1 text-xs border border-blue-200 rounded-lg bg-white text-blue-950 focus:outline-none focus:border-purple-600"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => deleteStandardRemarkItem(idx)}
+                      aria-label={`Delete standard remark ${idx + 1}`}
+                      className="p-1 text-blue-700/60 hover:text-red-700 shrink-0 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 );
               })}
             </div>
             <div className="flex gap-2 pt-2">
               <input
                 type="text"
+                placeholder="Add new item to pick-list..."
+                value={newStandardRemark}
+                onChange={(e) => setNewStandardRemark(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addStandardRemarkItem();
+                  }
+                }}
+                className={inputClass}
+              />
+              <button
+                type="button"
+                onClick={addStandardRemarkItem}
+                disabled={!newStandardRemark.trim()}
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-blue-800 hover:bg-blue-900 rounded-lg cursor-pointer disabled:opacity-40 whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add to list
+              </button>
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
                 placeholder="Add custom remark..."
                 value={customRemark}
                 onChange={(e) => setCustomRemark(e.target.value)}
-                disabled={settings.remarks.length >= 5}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addCustomRemark();
+                  }
+                }}
                 className={inputClass}
               />
               <button
                 type="button"
                 onClick={addCustomRemark}
-                disabled={settings.remarks.length >= 5 || !customRemark.trim()}
+                disabled={!customRemark.trim()}
                 className="px-3 py-1.5 text-xs font-semibold text-white bg-blue-800 hover:bg-blue-900 rounded-lg cursor-pointer disabled:opacity-40 whitespace-nowrap"
               >
                 Add
@@ -757,7 +838,7 @@ export function SettingsStep({
 
           <div className="space-y-2">
             <p className="text-xs font-bold text-blue-900">
-              Selected Remarks ({settings.remarks.length}/5) — printed order
+              Selected Remarks ({settings.remarks.length}) — printed order
             </p>
             {settings.remarks.length === 0 ? (
               <p className="text-xs text-blue-900/65 border border-dashed border-blue-200 rounded-lg p-4">
@@ -767,7 +848,7 @@ export function SettingsStep({
               <div className="space-y-2">
                 {settings.remarks.map((r, idx) => (
                   <div
-                    key={`${idx}-${r}`}
+                    key={idx}
                     className="flex items-center gap-2 bg-blue-50/70 border border-blue-200 rounded-lg p-2"
                   >
                     <span className="text-xs font-mono font-semibold text-blue-900/65 w-5 text-center">

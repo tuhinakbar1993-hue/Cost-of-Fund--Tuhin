@@ -33,8 +33,11 @@ export function buildSettlementSheet(
   const cells: SheetCell[] = [];
   const merges: SheetMerge[] = [];
 
+  const remarkRowCount = Math.max(5, settings.remarks.length);
+  const lastRow = 52 + remarkRowCount;
+
   const rowHeights: number[] = [];
-  for (let r = 1; r <= 57; r++) {
+  for (let r = 1; r <= lastRow; r++) {
     if (r === 1) rowHeights.push(18.75);
     else if (r === 4) rowHeights.push(2.25);
     else if (r === 7) rowHeights.push(16.5);
@@ -492,8 +495,8 @@ export function buildSettlementSheet(
     baseStyle({ bold: true, hAlign: 'left', fillArgb: FILL_GREEN })
   );
 
-  // Rows 53-57: Remarks 1..5
-  for (let i = 0; i < 5; i++) {
+  // Rows 53+: Remarks (minimum 5 rows preserved, expands dynamically for unlimited remarks)
+  for (let i = 0; i < remarkRowCount; i++) {
     const r = 53 + i;
     cells.push({
       r,
@@ -532,7 +535,7 @@ export function buildSettlementSheet(
       fitHeight: 1,
       hCenter: true,
       vCenter: true,
-      printArea: 'A1:E57',
+      printArea: `A1:E${lastRow}`,
       showGridLines: false,
     },
   };

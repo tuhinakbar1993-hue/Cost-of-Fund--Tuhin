@@ -236,7 +236,9 @@ export function OutputsStep({
         <div className="glass-panel-strong border border-blue-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-blue-950">Settlement Summary</h3>
-            <p className="text-xs text-blue-900/65">A4 Portrait · Print Area A1:E57</p>
+            <p className="text-xs text-blue-900/65">
+              A4 Portrait · Print Area {settlementSheet.page.printArea || 'A1:E57'}
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button

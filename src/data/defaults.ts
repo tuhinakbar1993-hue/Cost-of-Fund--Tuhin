@@ -62,6 +62,7 @@ export function createDefaultSettings(): AppSettings {
     fsvCoverageOverridePct: null,
     niActText: '',
     artharinText: '',
+    standardRemarks: [...STANDARD_REMARKS],
     remarks: [],
   };
 }
@@ -89,7 +90,12 @@ export function loadSavedSettings(): AppSettings {
       ...defaults,
       ...parsed,
       rates: Array.isArray(parsed.rates) && parsed.rates.length > 0 ? parsed.rates : defaults.rates,
-      remarks: Array.isArray(parsed.remarks) ? parsed.remarks.slice(0, 5) : defaults.remarks,
+      standardRemarks: Array.isArray(parsed.standardRemarks)
+        ? parsed.standardRemarks.filter((item: unknown): item is string => typeof item === 'string')
+        : defaults.standardRemarks,
+      remarks: Array.isArray(parsed.remarks)
+        ? parsed.remarks.filter((item: unknown): item is string => typeof item === 'string')
+        : defaults.remarks,
     };
     // Keep masterDate synced to device today unless user manually edited it
     if (!merged.masterDateEdited) {
