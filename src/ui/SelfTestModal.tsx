@@ -242,25 +242,29 @@ export function SelfTestModal({ onClose }: SelfTestModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-blue-950/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white border border-blue-200 rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col">
-        <div className="px-6 py-4 border-b border-blue-200 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <FlaskConical className="w-5 h-5 text-purple-800" />
-            <h2 className="text-base font-bold text-blue-950">Acceptance Self-Test Suite</h2>
+    <div className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-xs flex items-center justify-center p-4 animate-backdrop-fade">
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-modal-in">
+        <div className="px-6 py-4 border-b border-slate-200/80 flex items-center justify-between bg-slate-50/60">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-100 text-[#1d4ed8] flex items-center justify-center">
+              <FlaskConical className="w-4 h-4" />
+            </div>
+            <h2 className="font-display text-base font-bold text-slate-900">
+              Acceptance Self-Test Suite
+            </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-1.5 text-blue-700/70 hover:text-blue-950 rounded-lg cursor-pointer"
+            className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-200/60 rounded-lg cursor-pointer transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <div className="p-6 overflow-y-auto space-y-4">
-          <p className="text-sm text-blue-900/75">
+          <p className="text-sm text-slate-600 leading-relaxed">
             Runs all 7 acceptance checks against the bundled sample PDFs, calculation engine,
             rate/date recalculation, validation rules, and Excel/Word/PDF exporters.
           </p>
@@ -270,21 +274,21 @@ export function SelfTestModal({ onClose }: SelfTestModalProps) {
               {results.map((item) => (
                 <div
                   key={item.id}
-                  className={`p-3.5 rounded-lg border text-sm ${
+                  className={`p-3.5 rounded-xl border text-sm transition-colors ${
                     item.passed
-                      ? 'bg-blue-50/70 border-blue-200 text-blue-950'
-                      : 'bg-red-50 border-red-200 text-red-950'
+                      ? 'bg-teal-50/60 border-teal-200/80 text-slate-900'
+                      : 'bg-rose-50 border-rose-200/80 text-rose-950'
                   }`}
                 >
                   <div className="flex items-start gap-2.5">
                     {item.passed ? (
-                      <CheckCircle2 className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
                     ) : (
-                      <XCircle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
+                      <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                     )}
                     <div className="space-y-1 min-w-0">
-                      <p className="font-semibold">{item.label}</p>
-                      <p className="text-xs opacity-85 font-mono tabular-nums break-words">
+                      <p className="font-semibold text-slate-900">{item.label}</p>
+                      <p className="text-xs text-slate-600 font-mono tabular-nums break-words">
                         {item.detail}
                       </p>
                     </div>
@@ -295,11 +299,11 @@ export function SelfTestModal({ onClose }: SelfTestModalProps) {
           )}
         </div>
 
-        <div className="px-6 py-4 border-t border-blue-200 flex items-center justify-end gap-3">
+        <div className="px-6 py-4 border-t border-slate-200/80 bg-slate-50/60 flex items-center justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-blue-900 border border-blue-200 rounded-lg hover:bg-blue-50 cursor-pointer"
+            className="btn-secondary px-4 py-2 text-sm rounded-lg"
           >
             Close
           </button>
@@ -307,7 +311,7 @@ export function SelfTestModal({ onClose }: SelfTestModalProps) {
             type="button"
             onClick={runTests}
             disabled={running}
-            className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-700 to-purple-700 hover:from-blue-800 hover:to-purple-800 rounded-lg cursor-pointer disabled:opacity-60"
+            className="btn-primary px-5 py-2 text-sm rounded-lg"
           >
             {running && <Loader2 className="w-4 h-4 animate-spin" />}
             {running ? 'Running checks...' : results ? 'Run again' : 'Run all 7 tests'}

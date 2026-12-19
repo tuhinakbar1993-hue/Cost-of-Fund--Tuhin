@@ -63,9 +63,9 @@ export function SheetPreview({ sheet, zoom = 1 }: SheetPreviewProps) {
     .reduce((sum, col) => sum + col.widthPx, 0);
 
   return (
-    <div className="overflow-auto bg-blue-50/80 p-4 md:p-6 rounded-xl border border-blue-200">
+    <div className="overflow-auto bg-slate-100/90 p-5 md:p-8 rounded-2xl border border-slate-200/80 shadow-inner">
       <div
-        className="bg-white shadow-md mx-auto border border-blue-200 p-6 sheet-preview-font text-black"
+        className="bg-white shadow-[0_14px_38px_-12px_rgba(15,23,42,0.18),0_2px_6px_rgba(15,23,42,0.06)] mx-auto border border-slate-200/70 rounded-[2px] p-6 sheet-preview-font text-black transition-all duration-150"
         style={{
           width: `${Math.round(totalWidthPx * zoom) + 48}px`,
         }}

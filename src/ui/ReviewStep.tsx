@@ -79,16 +79,18 @@ export function ReviewStep({
     Boolean(partyPerformance?.uncertainFields.includes(field));
 
   const numInputClass =
-    'w-full px-2 py-1 text-xs font-mono tabular-nums text-right border border-blue-200 rounded bg-white focus:outline-none focus:border-purple-600';
+    'ui-input-sm font-mono tabular-nums text-right';
   const textInputClass =
-    'w-full px-2 py-1 text-xs border border-blue-200 rounded bg-white focus:outline-none focus:border-purple-600';
+    'ui-input-sm';
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-blue-950">2. Review &amp; Edit Extracted Data</h2>
-          <p className="text-sm text-blue-900/75 mt-0.5">
+          <h2 className="font-display text-2xl font-bold text-slate-900 tracking-tight">
+            2. Review &amp; Edit Extracted Data
+          </h2>
+          <p className="text-sm text-slate-600 mt-1">
             Verify numbers across all three reports. Every edit recalculates the outputs
             immediately.
           </p>
@@ -96,37 +98,37 @@ export function ReviewStep({
         <button
           type="button"
           onClick={onContinue}
-          className="px-5 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-700 to-purple-700 hover:from-blue-800 hover:to-purple-800 rounded-lg cursor-pointer whitespace-nowrap"
+          className="btn-primary px-5 py-2.5 text-sm rounded-xl"
         >
           Continue to Settings
         </button>
       </div>
 
       {/* Validation checks */}
-      <div className="glass-panel-strong border border-blue-200 rounded-xl p-5 space-y-2.5">
-        <h3 className="text-sm font-bold text-blue-950">Cross-Report Validation</h3>
+      <div className="surface-card rounded-2xl p-5 space-y-3">
+        <h3 className="font-display text-sm font-bold text-slate-900">Cross-Report Validation</h3>
         <div className="space-y-2">
           {validations.map((v) => (
             <div
               key={v.id}
-              className={`flex items-start gap-2.5 text-xs px-3 py-2 rounded-lg border ${
+              className={`flex items-start gap-2.5 text-xs px-3.5 py-2.5 rounded-xl border ${
                 v.severity === 'error'
-                  ? 'bg-red-50 border-red-200 text-red-900'
+                  ? 'bg-rose-50 border-rose-200/90 text-rose-950'
                   : v.severity === 'warning'
-                    ? 'bg-purple-50 border-purple-200 text-purple-950'
-                    : 'bg-blue-50/80 border-blue-200 text-blue-950'
+                    ? 'bg-amber-50/80 border-amber-200/90 text-amber-950'
+                    : 'bg-teal-50/60 border-teal-200/80 text-slate-900'
               }`}
             >
               {v.severity === 'error' ? (
-                <AlertCircle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
               ) : v.severity === 'warning' ? (
-                <AlertTriangle className="w-4 h-4 text-purple-700 shrink-0 mt-0.5" />
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               ) : (
-                <CheckCircle2 className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
               )}
-              <div>
+              <div className="leading-relaxed">
                 <span className="font-semibold">{v.title}:</span>{' '}
-                <span className="opacity-90">{v.detail}</span>
+                <span className="text-slate-700">{v.detail}</span>
               </div>
             </div>
           ))}
@@ -135,12 +137,12 @@ export function ReviewStep({
 
       {/* Investment Ledgers */}
       <div className="space-y-4">
-        <h3 className="text-base font-bold text-blue-950">
+        <h3 className="font-display text-base font-bold text-slate-900">
           Investment Ledger Reports ({ledgers.length})
         </h3>
 
         {ledgers.length === 0 ? (
-          <div className="glass-panel-strong border border-blue-200 rounded-xl p-6 text-sm text-blue-900/70">
+          <div className="surface-card rounded-2xl p-6 text-sm text-slate-600">
             No ledger uploaded yet. Go back to Upload or load the sample case.
           </div>
         ) : (
@@ -149,11 +151,11 @@ export function ReviewStep({
             return (
               <div
                 key={ledger.id}
-                className="glass-panel-strong border border-blue-200 rounded-xl overflow-hidden"
+                className="surface-card rounded-2xl overflow-hidden"
               >
-                <div className="p-4 border-b border-blue-200 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 items-end">
+                <div className="p-5 border-b border-slate-200/80 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 items-end">
                   <div>
-                    <label className="block text-[11px] font-medium text-blue-900/70 mb-1">
+                    <label className="block text-[11px] font-medium text-slate-500 mb-1">
                       Account No (Text)
                     </label>
                     <input
@@ -166,7 +168,7 @@ export function ReviewStep({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-blue-900/70 mb-1">
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
                       A/C Name
                     </label>
                     <input
@@ -179,7 +181,7 @@ export function ReviewStep({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-blue-900/70 mb-1">
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
                       Opening Date
                     </label>
                     <input
@@ -192,7 +194,7 @@ export function ReviewStep({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-blue-900/70 mb-1">
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
                       To Date
                     </label>
                     <input
@@ -203,7 +205,7 @@ export function ReviewStep({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-blue-900/70 mb-1">
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
                       B/F Principal
                     </label>
                     <input
@@ -223,7 +225,7 @@ export function ReviewStep({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-blue-900/70 mb-1">
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
                       Current Balance
                     </label>
                     <input
@@ -241,11 +243,11 @@ export function ReviewStep({
                   </div>
                 </div>
 
-                <div className="px-4 py-2.5 bg-blue-50/70 flex items-center justify-between">
+                <div className="px-5 py-3 bg-slate-50/80 flex items-center justify-between">
                   <button
                     type="button"
                     onClick={() => toggleExpand(ledger.id)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-900 hover:text-purple-800 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 hover:text-[#1d4ed8] cursor-pointer transition-colors"
                   >
                     {expanded ? (
                       <ChevronDown className="w-4 h-4" />
@@ -260,7 +262,7 @@ export function ReviewStep({
                       if (!expanded) toggleExpand(ledger.id);
                       addTxRow(lIdx);
                     }}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-purple-800 hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#1d4ed8] hover:text-[#0f2557] cursor-pointer transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Add transaction
@@ -268,25 +270,25 @@ export function ReviewStep({
                 </div>
 
                 {expanded && (
-                  <div className="overflow-x-auto max-h-96 border-t border-blue-200">
+                  <div className="overflow-x-auto max-h-96 border-t border-slate-200/80">
                     <table className="w-full text-xs border-collapse">
-                      <thead className="bg-blue-50/90 sticky top-0 text-blue-900">
+                      <thead className="bg-slate-50 sticky top-0 z-10 text-slate-600 border-b border-slate-200">
                         <tr>
-                          <th className="px-2 py-2 text-left font-semibold">#</th>
-                          <th className="px-2 py-2 text-left font-semibold">Date</th>
-                          <th className="px-2 py-2 text-right font-semibold">Debit Princ.</th>
-                          <th className="px-2 py-2 text-right font-semibold">Credit Princ.</th>
-                          <th className="px-2 py-2 text-right font-semibold">Credit Profit</th>
-                          <th className="px-2 py-2 text-right font-semibold">Credit Charge</th>
-                          <th className="px-2 py-2 text-right font-semibold">Bal. Principal</th>
-                          <th className="px-2 py-2 text-right font-semibold">Bal. Gestation</th>
-                          <th className="px-2 py-2 text-center font-semibold">Del</th>
+                          <th className="px-2.5 py-2.5 text-left font-semibold">#</th>
+                          <th className="px-2.5 py-2.5 text-left font-semibold">Date</th>
+                          <th className="px-2.5 py-2.5 text-right font-semibold">Debit Princ.</th>
+                          <th className="px-2.5 py-2.5 text-right font-semibold">Credit Princ.</th>
+                          <th className="px-2.5 py-2.5 text-right font-semibold">Credit Profit</th>
+                          <th className="px-2.5 py-2.5 text-right font-semibold">Credit Charge</th>
+                          <th className="px-2.5 py-2.5 text-right font-semibold">Bal. Principal</th>
+                          <th className="px-2.5 py-2.5 text-right font-semibold">Bal. Gestation</th>
+                          <th className="px-2.5 py-2.5 text-center font-semibold">Del</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-blue-100">
+                      <tbody className="divide-y divide-slate-100">
                         {ledger.transactions.map((tx, tIdx) => (
-                          <tr key={tx.id} className="hover:bg-blue-50/70">
-                            <td className="px-2 py-1 text-blue-900/70 tabular-nums">{tIdx + 1}</td>
+                          <tr key={tx.id} className="hover:bg-slate-50/90 transition-colors">
+                            <td className="px-2.5 py-1.5 text-slate-500 tabular-nums">{tIdx + 1}</td>
                             <td className="px-2 py-1">
                               <input
                                 type="date"
@@ -377,7 +379,7 @@ export function ReviewStep({
                               <button
                                 type="button"
                                 onClick={() => deleteTxRow(lIdx, tIdx)}
-                                className="text-blue-700/60 hover:text-red-700 p-1 cursor-pointer"
+                                className="text-slate-400 hover:text-rose-600 p-1 rounded-md hover:bg-rose-50 cursor-pointer transition-colors"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -396,17 +398,19 @@ export function ReviewStep({
 
       {/* Customer Outstanding Report */}
       {outstanding && (
-        <div className="glass-panel-strong border border-blue-200 rounded-xl overflow-hidden">
-          <div className="p-4 border-b border-blue-200 flex flex-wrap items-end justify-between gap-4">
+        <div className="surface-card rounded-2xl overflow-hidden">
+          <div className="p-5 border-b border-slate-200/80 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h3 className="text-base font-bold text-blue-950">Customer Outstanding Report</h3>
-              <p className="text-xs text-blue-900/70">
+              <h3 className="font-display text-base font-bold text-slate-900">
+                Customer Outstanding Report
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
                 Edit account balances or Grand Total values directly if needed.
               </p>
             </div>
             <div className="flex gap-3">
               <div>
-                <label className="block text-[11px] font-medium text-blue-900/70 mb-1">CIS ID</label>
+                <label className="block text-[11px] font-medium text-slate-500 mb-1">CIS ID</label>
                 <input
                   type="text"
                   value={outstanding.cisId}
@@ -417,7 +421,7 @@ export function ReviewStep({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-blue-900/70 mb-1">
+                <label className="block text-[11px] font-medium text-slate-500 mb-1">
                   Customer Name
                 </label>
                 <input
@@ -434,21 +438,21 @@ export function ReviewStep({
 
           <div className="overflow-x-auto">
             <table className="w-full text-xs border-collapse">
-              <thead className="bg-blue-50/90 text-blue-900">
+              <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
                 <tr>
-                  <th className="px-2 py-2 text-left">Account No</th>
-                  <th className="px-2 py-2 text-left">CL Status</th>
-                  <th className="px-2 py-2 text-left">Expire Date</th>
-                  <th className="px-2 py-2 text-right">Princ Out</th>
-                  <th className="px-2 py-2 text-right">Profit Out</th>
-                  <th className="px-2 py-2 text-right">Comp.</th>
-                  <th className="px-2 py-2 text-right">Unapplied Pro</th>
-                  <th className="px-2 py-2 text-right">Charge</th>
-                  <th className="px-2 py-2 text-right">Rebate</th>
-                  <th className="px-2 py-2 text-right">NET Out</th>
+                  <th className="px-2.5 py-2.5 text-left font-semibold">Account No</th>
+                  <th className="px-2.5 py-2.5 text-left font-semibold">CL Status</th>
+                  <th className="px-2.5 py-2.5 text-left font-semibold">Expire Date</th>
+                  <th className="px-2.5 py-2.5 text-right font-semibold">Princ Out</th>
+                  <th className="px-2.5 py-2.5 text-right font-semibold">Profit Out</th>
+                  <th className="px-2.5 py-2.5 text-right font-semibold">Comp.</th>
+                  <th className="px-2.5 py-2.5 text-right font-semibold">Unapplied Pro</th>
+                  <th className="px-2.5 py-2.5 text-right font-semibold">Charge</th>
+                  <th className="px-2.5 py-2.5 text-right font-semibold">Rebate</th>
+                  <th className="px-2.5 py-2.5 text-right font-semibold">NET Out</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-blue-100">
+              <tbody className="divide-y divide-slate-100">
                 {outstanding.accounts.map((acc, idx) => {
                   const updateRow = (patch: Partial<typeof acc>) => {
                     const nextAccs = outstanding.accounts.map((a, i) =>
@@ -587,17 +591,19 @@ export function ReviewStep({
 
       {/* Party Performance Report */}
       {partyPerformance && (
-        <div className="glass-panel-strong border border-blue-200 rounded-xl p-4 space-y-4">
+        <div className="surface-card rounded-2xl p-5 space-y-5">
           <div>
-            <h3 className="text-base font-bold text-blue-950">Party Performance Report</h3>
-            <p className="text-xs text-blue-900/70">
-              Fields highlighted in purple had low layout confidence and should be verified.
+            <h3 className="font-display text-base font-bold text-slate-900">
+              Party Performance Report
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Fields highlighted in amber had low layout confidence and should be verified.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             <div>
-              <label className="block text-[11px] font-medium text-blue-900/70 mb-1">
+              <label className="block text-[11px] font-medium text-slate-500 mb-1">
                 Branch Name (used in outputs)
               </label>
               <input
@@ -607,12 +613,12 @@ export function ReviewStep({
                   onUpdatePartyPerformance({ ...partyPerformance, branchName: e.target.value })
                 }
                 className={`${textInputClass} ${
-                  isUncertain('branchName') ? 'border-purple-400 bg-purple-50' : ''
+                  isUncertain('branchName') ? 'border-amber-400 bg-amber-50/60' : ''
                 }`}
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-blue-900/70 mb-1">
+              <label className="block text-[11px] font-medium text-slate-500 mb-1">
                 Customer Name
               </label>
               <input
@@ -622,12 +628,12 @@ export function ReviewStep({
                   onUpdatePartyPerformance({ ...partyPerformance, customerName: e.target.value })
                 }
                 className={`${textInputClass} ${
-                  isUncertain('customerName') ? 'border-purple-400 bg-purple-50' : ''
+                  isUncertain('customerName') ? 'border-amber-400 bg-amber-50/60' : ''
                 }`}
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-blue-900/70 mb-1">
+              <label className="block text-[11px] font-medium text-slate-500 mb-1">
                 Product Name
               </label>
               <input
@@ -640,7 +646,7 @@ export function ReviewStep({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-blue-900/70 mb-1">
+              <label className="block text-[11px] font-medium text-slate-500 mb-1">
                 Sanction Amount
               </label>
               <input
@@ -654,21 +660,21 @@ export function ReviewStep({
                   })
                 }
                 className={`${numInputClass} ${
-                  isUncertain('sanctionAmount') ? 'border-purple-400 bg-purple-50' : ''
+                  isUncertain('sanctionAmount') ? 'border-amber-400 bg-amber-50/60' : ''
                 }`}
               />
             </div>
           </div>
 
           <div
-            className={`grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 p-3 rounded-lg border ${
+            className={`grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 p-4 rounded-xl border ${
               isUncertain('customerTotal')
-                ? 'border-purple-300 bg-purple-50/50'
-                : 'border-blue-200 bg-blue-50/60'
+                ? 'border-amber-300 bg-amber-50/60'
+                : 'border-slate-200/80 bg-slate-50/70'
             }`}
           >
             <div>
-              <label className="block text-[11px] font-medium text-blue-900/80 mb-1">
+              <label className="block text-[11px] font-medium text-slate-600 mb-1">
                 Disb. Principal
               </label>
               <input
@@ -691,7 +697,7 @@ export function ReviewStep({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-blue-900/80 mb-1">
+              <label className="block text-[11px] font-medium text-slate-600 mb-1">
                 Rec. Principal
               </label>
               <input
@@ -714,7 +720,7 @@ export function ReviewStep({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-blue-900/80 mb-1">
+              <label className="block text-[11px] font-medium text-slate-600 mb-1">
                 Rec. Profit
               </label>
               <input
@@ -737,7 +743,7 @@ export function ReviewStep({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-blue-900/80 mb-1">
+              <label className="block text-[11px] font-medium text-slate-600 mb-1">
                 Rec. Others
               </label>
               <input
@@ -760,7 +766,7 @@ export function ReviewStep({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-blue-900/80 mb-1">
+              <label className="block text-[11px] font-medium text-slate-600 mb-1">
                 Rec. Compensation
               </label>
               <input
@@ -783,7 +789,7 @@ export function ReviewStep({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-blue-900/80 mb-1">
+              <label className="block text-[11px] font-medium text-slate-600 mb-1">
                 Total Recovery
               </label>
               <input
@@ -806,7 +812,7 @@ export function ReviewStep({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-blue-900/80 mb-1">
+              <label className="block text-[11px] font-medium text-slate-600 mb-1">
                 Out. Principal
               </label>
               <input

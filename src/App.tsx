@@ -207,19 +207,19 @@ export default function App() {
   }
 
   return (
-    <div className="app-backdrop text-blue-950 flex flex-col justify-between">
-      {/* Top Bar (3-zone contract) */}
-      <header className="border-b border-blue-200/80 glass-panel-strong sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-6 py-3.5 flex items-center justify-between gap-6">
+    <div className="app-backdrop text-slate-900 flex flex-col justify-between">
+      {/* Strict 3-Zone Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl">
+        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-8">
           <button
             type="button"
             onClick={() => setScreen('welcome')}
-            className="text-base font-bold tracking-tight text-blue-950 hover:text-purple-800 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            className="font-display text-lg font-bold tracking-tight text-[#0f2557] hover:text-[#1d4ed8] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
             Cost of Fund by Tuhin
           </button>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium">
             {STEPS.map((s) => {
               const active = step === s.id;
               return (
@@ -227,14 +227,20 @@ export default function App() {
                   key={s.id}
                   type="button"
                   onClick={() => setStep(s.id)}
-                  className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors pb-0.5 border-b-2 ${
+                  className={`relative inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors py-5 ${
                     active
-                      ? 'text-purple-800 border-purple-700 font-semibold'
-                      : 'text-blue-900/75 border-transparent hover:text-blue-950'
+                      ? 'text-[#0f2557] font-semibold'
+                      : 'text-slate-500 hover:text-slate-900'
                   }`}
                 >
-                  <span className="font-mono text-xs">{s.id}.</span>
+                  <span className="font-mono text-[11px] tabular-nums opacity-70">{s.id}.</span>
                   <span>{s.label}</span>
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-gradient-to-r from-[#0f2557] to-[#2563eb]"
+                    />
+                  )}
                 </button>
               );
             })}
@@ -242,7 +248,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setScreen('welcome')}
-              className="text-blue-800/70 hover:text-blue-950 whitespace-nowrap shrink-0 cursor-pointer"
+              className="text-slate-500 hover:text-slate-900 whitespace-nowrap shrink-0 cursor-pointer transition-colors py-5"
             >
               About
             </button>
@@ -253,7 +259,7 @@ export default function App() {
               type="button"
               disabled={hasBlockingErrors || zipBusy}
               onClick={handleHeaderDownloadZip}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-blue-800 to-purple-800 hover:from-blue-900 hover:to-purple-900 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
+              className="btn-primary px-4 py-2 text-xs rounded-lg shrink-0"
             >
               <Archive className="w-3.5 h-3.5" />
               {zipBusy ? 'Preparing...' : 'Download all (ZIP)'}
@@ -262,16 +268,16 @@ export default function App() {
         </div>
 
         {/* Mobile navigation */}
-        <div className="md:hidden border-t border-blue-200/80 px-4 py-2 flex items-center justify-between gap-2 overflow-x-auto">
+        <div className="md:hidden border-t border-slate-200/80 px-4 py-2 flex items-center gap-1.5 overflow-x-auto bg-white/90">
           {STEPS.map((s) => (
             <button
               key={s.id}
               type="button"
               onClick={() => setStep(s.id)}
-              className={`px-3 py-1 text-xs font-medium rounded-md whitespace-nowrap ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 step === s.id
-                  ? 'bg-purple-800 text-white'
-                  : 'text-blue-900 bg-white/80 border border-blue-200'
+                  ? 'bg-[#0f2557] text-white shadow-xs'
+                  : 'text-slate-600 bg-slate-100/80 hover:bg-slate-200/70'
               }`}
             >
               {s.id}. {s.label}
@@ -281,7 +287,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setScreen('welcome')}
-            className="px-2.5 py-1 text-xs font-medium text-blue-900 whitespace-nowrap"
+            className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
           >
             About
           </button>
@@ -290,8 +296,8 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-8">
-        {/* Stepper progress strip */}
-        <div className="mb-6 flex items-center gap-2 text-xs text-blue-900/70 glass-panel px-4 py-2.5 rounded-xl border border-blue-200/80 w-fit">
+        {/* Connected Stepper Strip */}
+        <div className="mb-7 inline-flex flex-wrap items-center gap-1 p-1.5 bg-white/90 border border-slate-200/80 rounded-2xl shadow-[0_2px_10px_-4px_rgba(15,37,87,0.08)]">
           {STEPS.map((s, i) => {
             const done = step > s.id;
             const current = step === s.id;
@@ -300,89 +306,105 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setStep(s.id)}
-                  className={`inline-flex items-center gap-1.5 cursor-pointer ${
+                  className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs transition-all duration-150 cursor-pointer whitespace-nowrap ${
                     current
-                      ? 'font-bold text-purple-800'
+                      ? 'bg-[#0f2557] text-white font-semibold shadow-xs'
                       : done
-                        ? 'font-medium text-blue-900'
-                        : 'text-blue-700/60'
+                        ? 'text-teal-800 hover:bg-slate-100 font-medium'
+                        : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 font-medium'
                   }`}
                 >
-                  {done ? (
-                    <Check className="w-3.5 h-3.5 text-blue-700" />
-                  ) : (
-                    <span className="font-mono">{s.id}.</span>
-                  )}
+                  <span
+                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-mono tabular-nums ${
+                      current
+                        ? 'bg-white/20 text-white'
+                        : done
+                          ? 'bg-teal-100 text-teal-700'
+                          : 'bg-slate-100 text-slate-500'
+                    }`}
+                  >
+                    {done ? <Check className="w-3 h-3" /> : s.id}
+                  </span>
                   <span>{s.label}</span>
                 </button>
-                {i < STEPS.length - 1 && <span className="text-blue-300">/</span>}
+                {i < STEPS.length - 1 && (
+                  <span
+                    aria-hidden="true"
+                    className={`w-4 h-[1px] mx-0.5 hidden sm:inline-block ${
+                      step > s.id ? 'bg-teal-300' : 'bg-slate-200'
+                    }`}
+                  />
+                )}
               </React.Fragment>
             );
           })}
         </div>
 
-        {step === 1 && (
-          <UploadStep
-            ledgers={ledgers}
-            outstanding={outstanding}
-            partyPerformance={partyPerformance}
-            onSetLedgers={setLedgers}
-            onSetOutstanding={setOutstanding}
-            onSetPartyPerformance={setPartyPerformance}
-            onLoadSample={handleLoadSample}
-            loadingSample={loadingSample}
-            onContinue={() => setStep(2)}
-          />
-        )}
+        {/* Animated step viewport */}
+        <div key={step} className="animate-step-enter">
+          {step === 1 && (
+            <UploadStep
+              ledgers={ledgers}
+              outstanding={outstanding}
+              partyPerformance={partyPerformance}
+              onSetLedgers={setLedgers}
+              onSetOutstanding={setOutstanding}
+              onSetPartyPerformance={setPartyPerformance}
+              onLoadSample={handleLoadSample}
+              loadingSample={loadingSample}
+              onContinue={() => setStep(2)}
+            />
+          )}
 
-        {step === 2 && (
-          <ReviewStep
-            ledgers={ledgers}
-            outstanding={outstanding}
-            partyPerformance={partyPerformance}
-            validations={validations}
-            onUpdateLedger={(idx, updated) =>
-              setLedgers((prev) => prev.map((l, i) => (i === idx ? updated : l)))
-            }
-            onUpdateOutstanding={setOutstanding}
-            onUpdatePartyPerformance={setPartyPerformance}
-            onContinue={() => setStep(3)}
-          />
-        )}
+          {step === 2 && (
+            <ReviewStep
+              ledgers={ledgers}
+              outstanding={outstanding}
+              partyPerformance={partyPerformance}
+              validations={validations}
+              onUpdateLedger={(idx, updated) =>
+                setLedgers((prev) => prev.map((l, i) => (i === idx ? updated : l)))
+              }
+              onUpdateOutstanding={setOutstanding}
+              onUpdatePartyPerformance={setPartyPerformance}
+              onContinue={() => setStep(3)}
+            />
+          )}
 
-        {step === 3 && (
-          <SettingsStep
-            settings={settings}
-            missingRateYears={cofResult.missingRateYears}
-            detectedCustomerName={detectedCustomerName}
-            detectedBranchName={detectedBranchName}
-            detectedClStatus={detectedClStatus}
-            onChange={setSettings}
-            onContinue={() => setStep(4)}
-          />
-        )}
+          {step === 3 && (
+            <SettingsStep
+              settings={settings}
+              missingRateYears={cofResult.missingRateYears}
+              detectedCustomerName={detectedCustomerName}
+              detectedBranchName={detectedBranchName}
+              detectedClStatus={detectedClStatus}
+              onChange={setSettings}
+              onContinue={() => setStep(4)}
+            />
+          )}
 
-        {step === 4 && (
-          <OutputsStep
-            cofSheet={cofSheet}
-            settlementSheet={settlementSheet}
-            cofResult={cofResult}
-            settlementResult={settlementResult}
-            validations={validations}
-            customerName={effectiveCustomerName}
-            branchName={effectiveBranchName}
-          />
-        )}
+          {step === 4 && (
+            <OutputsStep
+              cofSheet={cofSheet}
+              settlementSheet={settlementSheet}
+              cofResult={cofResult}
+              settlementResult={settlementResult}
+              validations={validations}
+              customerName={effectiveCustomerName}
+              branchName={effectiveBranchName}
+            />
+          )}
+        </div>
       </main>
 
       {/* Slim Footer */}
-      <footer className="border-t border-blue-200/80 glass-panel-strong">
-        <div className="max-w-6xl mx-auto px-6 py-3 text-xs text-blue-900/75 flex flex-wrap items-center justify-between gap-2">
+      <footer className="border-t border-slate-200/80 bg-white/80 backdrop-blur-md">
+        <div className="max-w-6xl mx-auto px-6 py-3.5 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
           <span>Developed by Mohammad Towhidul Akbar Tuhin</span>
           <button
             type="button"
             onClick={() => setShowSelfTest(true)}
-            className="hover:text-purple-800 font-medium cursor-pointer"
+            className="hover:text-[#0f2557] font-medium cursor-pointer transition-colors"
           >
             Run self-test
           </button>

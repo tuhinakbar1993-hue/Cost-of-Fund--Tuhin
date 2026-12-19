@@ -83,6 +83,7 @@ export function UploadStep({
   const [batchItems, setBatchItems] = useState<BatchFileReportItem[]>([]);
   const [batchDurationMs, setBatchDurationMs] = useState<number | null>(null);
   const [batchOcrBusyId, setBatchOcrBusyId] = useState<string | null>(null);
+  const [bulkDragging, setBulkDragging] = useState(false);
 
   const bulkInputRef = useRef<HTMLInputElement>(null);
   const ledgerInputRef = useRef<HTMLInputElement>(null);
@@ -340,30 +341,32 @@ export function UploadStep({
   const batchFailedCount = batchItems.filter((i) => i.status === 'failed').length;
 
   return (
-    <div className="space-y-6 animate-fade-slide-up">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-blue-950">1. Upload Bank Reports</h2>
-          <p className="text-sm text-blue-900/75 mt-0.5">
-            Upload all reports together in a single batch (PDF, Word `.docx`, Excel `.xlsx`/`.xls`)
-            or use the individual report slots below.
+          <h2 className="font-display text-2xl font-bold text-slate-900 tracking-tight">
+            1. Upload Bank Reports
+          </h2>
+          <p className="text-sm text-slate-600 mt-1">
+            Upload all reports together in a single batch (PDF, Word, Excel) or use the individual
+            report slots below.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={onLoadSample}
             disabled={loadingSample}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-blue-900 bg-white border border-blue-200 hover:bg-blue-50 rounded-lg cursor-pointer whitespace-nowrap disabled:opacity-60"
+            className="btn-secondary px-4 py-2 text-sm rounded-xl"
           >
-            <FolderOpen className="w-4 h-4 text-purple-700" />
+            <FolderOpen className="w-4 h-4 text-[#1d4ed8]" />
             {loadingSample ? 'Loading sample...' : 'Load sample case'}
           </button>
           <button
             type="button"
             onClick={onContinue}
             disabled={ledgers.length === 0}
-            className="px-5 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-700 to-purple-700 hover:from-blue-800 hover:to-purple-800 rounded-lg cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
+            className="btn-primary px-5 py-2 text-sm rounded-xl"
           >
             Continue to Review
           </button>
@@ -372,16 +375,29 @@ export function UploadStep({
 
       {/* Bulk Batch Upload Zone */}
       <div
-        onDragOver={(e) => e.preventDefault()}
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (!bulkDragging) setBulkDragging(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+            setBulkDragging(false);
+          }
+        }}
         onDrop={(e) => {
           e.preventDefault();
+          setBulkDragging(false);
           if (e.dataTransfer.files.length) handleBulkUpload(e.dataTransfer.files);
         }}
-        className="glass-panel-strong border-2 border-dashed border-purple-300 hover:border-blue-600 rounded-2xl p-6 transition-all space-y-4 shadow-sm"
+        className={`rounded-2xl p-6 sm:p-7 border-2 border-dashed transition-all duration-200 space-y-4 ${
+          bulkDragging
+            ? 'border-[#1d4ed8] bg-blue-50/80 shadow-[0_0_0_4px_rgba(37,99,235,0.12)]'
+            : 'surface-card border-slate-300/90 hover:border-blue-400'
+        }`}
       >
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-start gap-3.5">
-            <div className="p-3 rounded-xl bg-gradient-to-br from-blue-700 to-purple-700 text-white shrink-0">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0f2557] to-[#2563eb] text-white flex items-center justify-center shrink-0 shadow-md shadow-blue-900/20">
               {batchBusy ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
               ) : (
@@ -389,15 +405,15 @@ export function UploadStep({
               )}
             </div>
             <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-base font-bold text-blue-950">
-                  Bulk Batch Upload &amp; Ultra-Fast Parallel Extraction
+              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                <h3 className="font-display text-base font-bold text-slate-900">
+                  Bulk Batch Upload &amp; Parallel Extraction
                 </h3>
-                <span className="text-[11px] font-semibold text-purple-800 bg-purple-100 border border-purple-200 px-2 py-0.5 rounded-md">
+                <span className="text-xs font-medium text-slate-500">
                   PDF · DOCX · XLSX · XLS
                 </span>
               </div>
-              <p className="text-xs text-blue-900/75">
+              <p className="text-xs text-slate-600 leading-relaxed max-w-2xl">
                 Drop all Ledger, Outstanding, and Party Performance files simultaneously. Files are
                 extracted in parallel, auto-classified, and immediately populated below.
               </p>
@@ -420,7 +436,7 @@ export function UploadStep({
               type="button"
               onClick={() => bulkInputRef.current?.click()}
               disabled={batchBusy}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-gradient-to-r from-blue-700 to-purple-700 hover:from-blue-800 hover:to-purple-800 rounded-xl shadow-sm cursor-pointer disabled:opacity-60 whitespace-nowrap"
+              className="btn-primary px-5 py-2.5 text-xs rounded-xl"
             >
               <Layers className="w-4 h-4" />
               {batchBusy ? 'Extracting batch...' : 'Select All Files (Batch)'}
@@ -429,26 +445,35 @@ export function UploadStep({
         </div>
 
         {slotErrors.bulk && (
-          <p className="text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+          <p className="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5">
             {slotErrors.bulk}
           </p>
         )}
 
         {/* Batch Status Summary & Per-File Results */}
         {batchItems.length > 0 && (
-          <div className="pt-3 border-t border-blue-100 space-y-3">
+          <div className="pt-4 border-t border-slate-200/80 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="flex flex-wrap items-center gap-3 font-medium">
-                <span className="text-blue-950 font-semibold">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-medium text-slate-600">
+                <span className="text-slate-900 font-semibold tabular-nums">
                   Processed {batchItems.length} file(s)
                   {batchDurationMs !== null ? ` in ${batchDurationMs} ms` : ''}
                 </span>
-                <span className="text-blue-800">Successful: {batchSuccessCount}</span>
+                <span className="text-slate-300" aria-hidden="true">·</span>
+                <span className="text-teal-700 tabular-nums">Successful: {batchSuccessCount}</span>
                 {batchAttentionCount > 0 && (
-                  <span className="text-purple-800">Needs Attention: {batchAttentionCount}</span>
+                  <>
+                    <span className="text-slate-300" aria-hidden="true">·</span>
+                    <span className="text-amber-700 tabular-nums">
+                      Needs Attention: {batchAttentionCount}
+                    </span>
+                  </>
                 )}
                 {batchFailedCount > 0 && (
-                  <span className="text-red-700">Failed: {batchFailedCount}</span>
+                  <>
+                    <span className="text-slate-300" aria-hidden="true">·</span>
+                    <span className="text-rose-700 tabular-nums">Failed: {batchFailedCount}</span>
+                  </>
                 )}
               </div>
               <button
@@ -457,7 +482,7 @@ export function UploadStep({
                   setBatchItems([]);
                   setBatchDurationMs(null);
                 }}
-                className="text-blue-800 hover:text-red-700 font-medium cursor-pointer"
+                className="text-slate-500 hover:text-rose-700 font-medium cursor-pointer transition-colors"
               >
                 Clear batch log
               </button>
@@ -469,28 +494,28 @@ export function UploadStep({
                   key={item.id}
                   className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-xs ${
                     item.status === 'success'
-                      ? 'bg-blue-50/75 border-blue-200 text-blue-950'
+                      ? 'bg-teal-50/50 border-teal-200/80 text-slate-900'
                       : item.status === 'attention'
-                        ? 'bg-purple-50/85 border-purple-200 text-purple-950'
-                        : 'bg-red-50 border-red-200 text-red-950'
+                        ? 'bg-amber-50/70 border-amber-200/80 text-amber-950'
+                        : 'bg-rose-50 border-rose-200/80 text-rose-950'
                   }`}
                 >
                   <div className="flex items-start gap-2.5 min-w-0">
                     {item.status === 'success' ? (
-                      <CheckCircle2 className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
                     ) : item.status === 'attention' ? (
-                      <AlertTriangle className="w-4 h-4 text-purple-700 shrink-0 mt-0.5" />
+                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                     ) : (
-                      <XCircle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
+                      <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                     )}
                     <div className="min-w-0 space-y-0.5">
                       <p className="font-semibold truncate">
                         {item.fileName}{' '}
-                        <span className="font-mono font-normal text-[11px] opacity-75">
+                        <span className="font-mono font-normal text-[11px] text-slate-500 tabular-nums">
                           (.{item.extension} · {categoryLabel(item.category)} · {item.durationMs} ms)
                         </span>
                       </p>
-                      <p className="opacity-85">{item.summary}</p>
+                      <p className="text-slate-600">{item.summary}</p>
                     </div>
                   </div>
 
@@ -499,7 +524,7 @@ export function UploadStep({
                       type="button"
                       onClick={() => handleBatchItemOcr(item)}
                       disabled={batchOcrBusyId === item.id}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-white bg-gradient-to-r from-blue-700 to-purple-700 hover:from-blue-800 hover:to-purple-800 rounded-lg cursor-pointer shrink-0 disabled:opacity-50"
+                      className="btn-primary px-3 py-1.5 text-[11px] rounded-lg shrink-0"
                     >
                       <Sparkles className="w-3 h-3" />
                       {batchOcrBusyId === item.id ? 'Reading OCR...' : 'Run Gemini OCR'}
@@ -512,7 +537,7 @@ export function UploadStep({
         )}
       </div>
 
-      {/* Three Individual Drop Zones (Preserved 100% + Extended to accept Word/Excel too) */}
+      {/* Three Individual Drop Zones */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Zone 1: Investment Ledger */}
         <div
@@ -521,22 +546,24 @@ export function UploadStep({
             e.preventDefault();
             if (e.dataTransfer.files.length) handleLedgerFiles(e.dataTransfer.files);
           }}
-          className="glass-panel-strong border border-blue-200 rounded-xl p-5 flex flex-col justify-between gap-4"
+          className="surface-card surface-card-hover rounded-2xl p-5 flex flex-col justify-between gap-4"
         >
-          <div className="space-y-3">
+          <div className="space-y-3.5">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-xs font-medium text-purple-800">Report 1 (Multiple allowed)</p>
-                <h3 className="text-base font-bold text-blue-950">Investment Ledger Report</h3>
+                <p className="text-xs font-medium text-slate-500">Report 1 · Multiple allowed</p>
+                <h3 className="font-display text-base font-bold text-slate-900 mt-0.5">
+                  Investment Ledger Report
+                </h3>
               </div>
               {ledgers.length > 0 && (
-                <CheckCircle2 className="w-5 h-5 text-blue-700 shrink-0" />
+                <CheckCircle2 className="w-5 h-5 text-teal-600 shrink-0" />
               )}
             </div>
 
             <div
               onClick={() => ledgerInputRef.current?.click()}
-              className="border border-dashed border-blue-300 hover:border-purple-600 rounded-lg p-5 text-center cursor-pointer transition-colors bg-blue-50/40"
+              className="group border border-dashed border-slate-300 hover:border-[#1d4ed8] hover:bg-blue-50/40 rounded-xl p-5 text-center cursor-pointer transition-all duration-150 bg-slate-50/60"
             >
               <input
                 ref={ledgerInputRef}
@@ -550,30 +577,30 @@ export function UploadStep({
                 }}
               />
               {busySlot === 'ledger' ? (
-                <Loader2 className="w-6 h-6 text-blue-700 animate-spin mx-auto" />
+                <Loader2 className="w-6 h-6 text-[#1d4ed8] animate-spin mx-auto" />
               ) : (
-                <Upload className="w-6 h-6 text-blue-600 mx-auto" />
+                <Upload className="w-6 h-6 text-slate-400 group-hover:text-[#1d4ed8] transition-colors mx-auto" />
               )}
-              <p className="text-sm font-medium text-blue-950 mt-2">
+              <p className="text-sm font-medium text-slate-800 mt-2">
                 Drop ledger file(s) or browse
               </p>
-              <p className="text-xs text-blue-900/65 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 PDF, Word, or Excel · Single or combined
               </p>
             </div>
 
             {ledgers.length > 0 && (
-              <div className="text-xs space-y-1.5 pt-1">
+              <div className="text-xs divide-y divide-slate-200/80 border-t border-slate-200/80 pt-1">
                 {ledgers.map((l) => (
                   <div
                     key={l.id}
-                    className="flex items-center justify-between gap-2 py-1.5 px-2.5 bg-blue-50/80 border border-blue-200 rounded-md text-blue-950"
+                    className="flex items-center justify-between gap-2 py-2 text-slate-900"
                   >
                     <div className="min-w-0">
-                      <p className="font-semibold truncate font-mono tabular-nums">
+                      <p className="font-semibold truncate font-mono tabular-nums text-[11px]">
                         A/C {l.accountNo} · {l.accountName || 'Borrower'}
                       </p>
-                      <p className="text-blue-800 tabular-nums">
+                      <p className="text-slate-500 tabular-nums mt-0.5">
                         {l.transactions.length} rows · To {formatDDMMYYYY(l.toDate || l.printDate)} · Bal{' '}
                         {l.currentBalance.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                       </p>
@@ -582,7 +609,7 @@ export function UploadStep({
                       type="button"
                       onClick={() => onSetLedgers(ledgers.filter((x) => x.id !== l.id))}
                       title="Remove ledger"
-                      className="text-blue-700 hover:text-red-700 p-1 cursor-pointer"
+                      className="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 cursor-pointer transition-colors shrink-0"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -592,7 +619,7 @@ export function UploadStep({
             )}
 
             {slotErrors.ledger && (
-              <p className="text-xs text-red-900 bg-red-50 border border-red-200 rounded-md p-2.5">
+              <p className="text-xs text-rose-900 bg-rose-50 border border-rose-200 rounded-xl p-2.5">
                 {slotErrors.ledger}
               </p>
             )}
@@ -603,7 +630,7 @@ export function UploadStep({
               type="button"
               onClick={() => triggerOcr('ledger')}
               disabled={busySlot === 'ocr-ledger'}
-              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-white bg-gradient-to-r from-blue-700 to-purple-700 hover:from-blue-800 hover:to-purple-800 rounded-lg cursor-pointer"
+              className="btn-primary w-full px-3 py-2 text-xs rounded-xl"
             >
               <Sparkles className="w-3.5 h-3.5" />
               {busySlot === 'ocr-ledger' ? 'Reading with Gemini...' : 'Read with Gemini (OCR)'}
@@ -618,20 +645,22 @@ export function UploadStep({
             e.preventDefault();
             handleOutstandingFile(e.dataTransfer.files[0]);
           }}
-          className="glass-panel-strong border border-blue-200 rounded-xl p-5 flex flex-col justify-between gap-4"
+          className="surface-card surface-card-hover rounded-2xl p-5 flex flex-col justify-between gap-4"
         >
-          <div className="space-y-3">
+          <div className="space-y-3.5">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-xs font-medium text-purple-800">Report 2</p>
-                <h3 className="text-base font-bold text-blue-950">Customer Outstanding Report</h3>
+                <p className="text-xs font-medium text-slate-500">Report 2</p>
+                <h3 className="font-display text-base font-bold text-slate-900 mt-0.5">
+                  Customer Outstanding Report
+                </h3>
               </div>
-              {outstanding && <CheckCircle2 className="w-5 h-5 text-blue-700 shrink-0" />}
+              {outstanding && <CheckCircle2 className="w-5 h-5 text-teal-600 shrink-0" />}
             </div>
 
             <div
               onClick={() => outInputRef.current?.click()}
-              className="border border-dashed border-blue-300 hover:border-purple-600 rounded-lg p-5 text-center cursor-pointer transition-colors bg-blue-50/40"
+              className="group border border-dashed border-slate-300 hover:border-[#1d4ed8] hover:bg-blue-50/40 rounded-xl p-5 text-center cursor-pointer transition-all duration-150 bg-slate-50/60"
             >
               <input
                 ref={outInputRef}
@@ -644,31 +673,31 @@ export function UploadStep({
                 }}
               />
               {busySlot === 'outstanding' ? (
-                <Loader2 className="w-6 h-6 text-blue-700 animate-spin mx-auto" />
+                <Loader2 className="w-6 h-6 text-[#1d4ed8] animate-spin mx-auto" />
               ) : (
-                <FileSpreadsheet className="w-6 h-6 text-blue-600 mx-auto" />
+                <FileSpreadsheet className="w-6 h-6 text-slate-400 group-hover:text-[#1d4ed8] transition-colors mx-auto" />
               )}
-              <p className="text-sm font-medium text-blue-950 mt-2">
+              <p className="text-sm font-medium text-slate-800 mt-2">
                 Drop Outstanding file or browse
               </p>
-              <p className="text-xs text-blue-900/65 mt-0.5">CIS ID, CL Status, Grand Total</p>
+              <p className="text-xs text-slate-500 mt-0.5">CIS ID, CL Status, Grand Total</p>
             </div>
 
             {outstanding && (
-              <div className="text-xs py-2 px-3 bg-blue-50/80 border border-blue-200 rounded-md text-blue-950 space-y-1">
+              <div className="text-xs pt-2.5 border-t border-slate-200/80 text-slate-900 space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold">
+                  <span className="font-semibold truncate">
                     {outstanding.customerName || 'Customer'} (CIS {outstanding.cisId || '-'})
                   </span>
                   <button
                     type="button"
                     onClick={() => onSetOutstanding(null)}
-                    className="text-blue-700 hover:text-red-700 p-0.5 cursor-pointer"
+                    className="text-slate-400 hover:text-rose-600 p-1 rounded-lg hover:bg-rose-50 cursor-pointer transition-colors shrink-0"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                <p className="text-blue-800 tabular-nums">
+                <p className="text-slate-500 tabular-nums">
                   {outstanding.accounts.length} account(s) · Status:{' '}
                   {outstanding.accounts.map((a) => a.status).join(', ')} · NET Out:{' '}
                   {outstanding.grandTotal.netOut.toLocaleString('en-US', {
@@ -679,7 +708,7 @@ export function UploadStep({
             )}
 
             {slotErrors.outstanding && (
-              <p className="text-xs text-red-900 bg-red-50 border border-red-200 rounded-md p-2.5">
+              <p className="text-xs text-rose-900 bg-rose-50 border border-rose-200 rounded-xl p-2.5">
                 {slotErrors.outstanding}
               </p>
             )}
@@ -690,7 +719,7 @@ export function UploadStep({
               type="button"
               onClick={() => triggerOcr('outstanding')}
               disabled={busySlot === 'ocr-outstanding'}
-              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-white bg-gradient-to-r from-blue-700 to-purple-700 hover:from-blue-800 hover:to-purple-800 rounded-lg cursor-pointer"
+              className="btn-primary w-full px-3 py-2 text-xs rounded-xl"
             >
               <Sparkles className="w-3.5 h-3.5" />
               {busySlot === 'ocr-outstanding' ? 'Reading with Gemini...' : 'Read with Gemini (OCR)'}
@@ -705,22 +734,24 @@ export function UploadStep({
             e.preventDefault();
             handlePartyPerformanceFile(e.dataTransfer.files[0]);
           }}
-          className="glass-panel-strong border border-blue-200 rounded-xl p-5 flex flex-col justify-between gap-4"
+          className="surface-card surface-card-hover rounded-2xl p-5 flex flex-col justify-between gap-4"
         >
-          <div className="space-y-3">
+          <div className="space-y-3.5">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-xs font-medium text-purple-800">Report 3</p>
-                <h3 className="text-base font-bold text-blue-950">Party Performance Report</h3>
+                <p className="text-xs font-medium text-slate-500">Report 3</p>
+                <h3 className="font-display text-base font-bold text-slate-900 mt-0.5">
+                  Party Performance Report
+                </h3>
               </div>
               {partyPerformance && (
-                <CheckCircle2 className="w-5 h-5 text-blue-700 shrink-0" />
+                <CheckCircle2 className="w-5 h-5 text-teal-600 shrink-0" />
               )}
             </div>
 
             <div
               onClick={() => ppInputRef.current?.click()}
-              className="border border-dashed border-blue-300 hover:border-purple-600 rounded-lg p-5 text-center cursor-pointer transition-colors bg-blue-50/40"
+              className="group border border-dashed border-slate-300 hover:border-[#1d4ed8] hover:bg-blue-50/40 rounded-xl p-5 text-center cursor-pointer transition-all duration-150 bg-slate-50/60"
             >
               <input
                 ref={ppInputRef}
@@ -733,31 +764,31 @@ export function UploadStep({
                 }}
               />
               {busySlot === 'partyPerformance' ? (
-                <Loader2 className="w-6 h-6 text-blue-700 animate-spin mx-auto" />
+                <Loader2 className="w-6 h-6 text-[#1d4ed8] animate-spin mx-auto" />
               ) : (
-                <FileText className="w-6 h-6 text-blue-600 mx-auto" />
+                <FileText className="w-6 h-6 text-slate-400 group-hover:text-[#1d4ed8] transition-colors mx-auto" />
               )}
-              <p className="text-sm font-medium text-blue-950 mt-2">
+              <p className="text-sm font-medium text-slate-800 mt-2">
                 Drop Party Performance file or browse
               </p>
-              <p className="text-xs text-blue-900/65 mt-0.5">Branch, Disbursement, Recovery</p>
+              <p className="text-xs text-slate-500 mt-0.5">Branch, Disbursement, Recovery</p>
             </div>
 
             {partyPerformance && (
-              <div className="text-xs py-2 px-3 bg-blue-50/80 border border-blue-200 rounded-md text-blue-950 space-y-1">
+              <div className="text-xs pt-2.5 border-t border-slate-200/80 text-slate-900 space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold">
+                  <span className="font-semibold truncate">
                     {partyPerformance.branchName || 'Branch'} · {partyPerformance.customerName}
                   </span>
                   <button
                     type="button"
                     onClick={() => onSetPartyPerformance(null)}
-                    className="text-blue-700 hover:text-red-700 p-0.5 cursor-pointer"
+                    className="text-slate-400 hover:text-rose-600 p-1 rounded-lg hover:bg-rose-50 cursor-pointer transition-colors shrink-0"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                <p className="text-blue-800 tabular-nums">
+                <p className="text-slate-500 tabular-nums">
                   Print {formatDDMMYYYY(partyPerformance.printDate)} · Total Recovery:{' '}
                   {partyPerformance.customerTotal.total.recovery.toLocaleString('en-US', {
                     minimumFractionDigits: 2,
@@ -767,7 +798,7 @@ export function UploadStep({
             )}
 
             {slotErrors.partyPerformance && (
-              <p className="text-xs text-red-900 bg-red-50 border border-red-200 rounded-md p-2.5">
+              <p className="text-xs text-rose-900 bg-rose-50 border border-rose-200 rounded-xl p-2.5">
                 {slotErrors.partyPerformance}
               </p>
             )}
@@ -778,7 +809,7 @@ export function UploadStep({
               type="button"
               onClick={() => triggerOcr('partyPerformance')}
               disabled={busySlot === 'ocr-partyPerformance'}
-              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-white bg-gradient-to-r from-blue-700 to-purple-700 hover:from-blue-800 hover:to-purple-800 rounded-lg cursor-pointer"
+              className="btn-primary w-full px-3 py-2 text-xs rounded-xl"
             >
               <Sparkles className="w-3.5 h-3.5" />
               {busySlot === 'ocr-partyPerformance'
@@ -790,11 +821,13 @@ export function UploadStep({
       </div>
 
       {/* Optional Gemini OCR toggle */}
-      <div className="glass-panel-strong border border-purple-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="surface-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <AlertTriangle className="w-4 h-4 text-purple-700 shrink-0 mt-0.5" />
-          <div className="text-xs text-blue-900/80 space-y-0.5">
-            <p className="font-semibold text-blue-950">
+          <div className="w-8 h-8 rounded-lg bg-amber-50 border border-amber-200/70 text-amber-600 flex items-center justify-center shrink-0 mt-0.5">
+            <AlertTriangle className="w-4 h-4" />
+          </div>
+          <div className="text-xs text-slate-600 space-y-0.5 leading-relaxed">
+            <p className="font-semibold text-slate-900">
               Optional Gemini OCR fallback for scanned PDFs (OFF by default)
             </p>
             <p>
@@ -804,26 +837,27 @@ export function UploadStep({
             </p>
           </div>
         </div>
-        <label className="inline-flex items-center gap-2 text-xs font-semibold text-blue-950 shrink-0 cursor-pointer">
+        <label className="inline-flex items-center gap-2.5 text-xs font-semibold text-slate-800 shrink-0 cursor-pointer select-none">
           <input
             type="checkbox"
             checked={ocrEnabled}
             onChange={(e) => setOcrEnabled(e.target.checked)}
-            className="w-4 h-4 accent-purple-700 rounded cursor-pointer"
+            className="w-4 h-4 accent-[#1d4ed8] rounded cursor-pointer"
           />
           Enable Gemini OCR fallback
         </label>
       </div>
 
       {allReady && (
-        <div className="flex items-center justify-between bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200 rounded-xl px-5 py-3.5 text-sm text-blue-950">
-          <span className="font-medium">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-teal-50/70 border border-teal-200 rounded-2xl px-5 py-4 text-sm text-teal-950">
+          <span className="font-medium flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0" />
             All three reports parsed successfully. Review extracted tables or proceed to Settings.
           </span>
           <button
             type="button"
             onClick={onContinue}
-            className="px-4 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-blue-700 to-purple-700 hover:from-blue-800 hover:to-purple-800 rounded-lg cursor-pointer whitespace-nowrap"
+            className="btn-primary px-4 py-2 text-xs rounded-xl"
           >
             Review Data
           </button>

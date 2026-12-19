@@ -143,10 +143,8 @@ export function SettingsStep({
     update({ remarks: next });
   };
 
-  const inputClass =
-    'w-full px-3 py-1.5 text-sm border border-blue-200 rounded-lg bg-white text-blue-950 focus:outline-none focus:border-purple-600';
-  const numClass =
-    'w-full px-3 py-1.5 text-sm font-mono tabular-nums text-right border border-blue-200 rounded-lg bg-white text-blue-950 focus:outline-none focus:border-purple-600';
+  const inputClass = 'ui-input';
+  const numClass = 'ui-input font-mono tabular-nums text-right';
 
   const cofDate = settings.cofDateOverride ?? settings.masterDate;
   const settDate = settings.settlementDateOverride ?? settings.masterDate;
@@ -155,28 +153,30 @@ export function SettingsStep({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-blue-950">3. Calculation &amp; Report Settings</h2>
-          <p className="text-sm text-blue-900/75 mt-0.5">
+          <h2 className="font-display text-2xl font-bold text-slate-900 tracking-tight">
+            3. Calculation &amp; Report Settings
+          </h2>
+          <p className="text-sm text-slate-600 mt-1">
             Adjust dates, annual Cost of Fund rates, header texts, and Settlement Summary fields.
           </p>
         </div>
         <button
           type="button"
           onClick={onContinue}
-          className="px-5 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-700 to-purple-700 hover:from-blue-800 hover:to-purple-800 rounded-lg cursor-pointer whitespace-nowrap"
+          className="btn-primary px-5 py-2.5 text-sm rounded-xl"
         >
           View Outputs
         </button>
       </div>
 
       {/* Section 1: Dates */}
-      <div className="glass-panel-strong border border-blue-200 rounded-xl p-5 space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-blue-950">As-On Dates</h3>
+      <div className="surface-card rounded-2xl p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-display text-base font-bold text-slate-900">As-On Dates</h3>
           <button
             type="button"
             onClick={resetMasterToToday}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-purple-800 hover:underline cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1d4ed8] hover:text-[#0f2557] cursor-pointer transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Reset to today ({formatDDMMYYYY(getTodayISO())})
@@ -185,7 +185,7 @@ export function SettingsStep({
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div>
-            <label className="block text-xs font-medium text-blue-900/75 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1.5">
               Master As-On Date ({formatDDMMYYYY(settings.masterDate)})
             </label>
             <input
@@ -204,18 +204,18 @@ export function SettingsStep({
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-xs font-medium text-blue-900/75">
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-medium text-slate-600">
                 Cost of Fund Date ({formatDDMMYYYY(cofDate)})
               </label>
-              <label className="inline-flex items-center gap-1.5 text-xs text-blue-900/75 cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 text-xs text-slate-500 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={settings.cofDateOverride !== null}
                   onChange={(e) =>
                     update({ cofDateOverride: e.target.checked ? settings.masterDate : null })
                   }
-                  className="accent-purple-700"
+                  className="accent-[#1d4ed8] cursor-pointer"
                 />
                 Override
               </label>
@@ -225,16 +225,16 @@ export function SettingsStep({
               disabled={settings.cofDateOverride === null}
               value={cofDate}
               onChange={(e) => update({ cofDateOverride: e.target.value || null })}
-              className={`${inputClass} disabled:bg-blue-50/90 disabled:text-blue-900/65`}
+              className={inputClass}
             />
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-xs font-medium text-blue-900/75">
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-medium text-slate-600">
                 Settlement Summary Date ({formatDDMMYYYY(settDate)})
               </label>
-              <label className="inline-flex items-center gap-1.5 text-xs text-blue-900/75 cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 text-xs text-slate-500 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={settings.settlementDateOverride !== null}
@@ -243,7 +243,7 @@ export function SettingsStep({
                       settlementDateOverride: e.target.checked ? settings.masterDate : null,
                     })
                   }
-                  className="accent-purple-700"
+                  className="accent-[#1d4ed8] cursor-pointer"
                 />
                 Override
               </label>
@@ -253,25 +253,27 @@ export function SettingsStep({
               disabled={settings.settlementDateOverride === null}
               value={settDate}
               onChange={(e) => update({ settlementDateOverride: e.target.value || null })}
-              className={`${inputClass} disabled:bg-blue-50/90 disabled:text-blue-900/65`}
+              className={inputClass}
             />
           </div>
         </div>
       </div>
 
       {/* Section 2: Annual COF Rates + Note */}
-      <div className="glass-panel-strong border border-blue-200 rounded-xl p-5 space-y-5">
+      <div className="surface-card rounded-2xl p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-bold text-blue-950">Annual Cost of Fund Rates (%)</h3>
-            <p className="text-xs text-blue-900/65">
+            <h3 className="font-display text-base font-bold text-slate-900">
+              Annual Cost of Fund Rates (%)
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
               Any edit recalculates all period rows and Settlement Summary immediately.
             </p>
           </div>
           <button
             type="button"
             onClick={() => update({ rates: DEFAULT_RATES.map((r) => ({ ...r })) })}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-900/80 border border-blue-200 rounded-lg hover:bg-blue-50/70 cursor-pointer"
+            className="btn-secondary px-3 py-1.5 text-xs rounded-lg"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Reset to defaults
@@ -279,9 +281,9 @@ export function SettingsStep({
         </div>
 
         {missingRateYears.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-900">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 text-sm text-rose-900">
             <div className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-red-700 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
               <span>
                 Missing COF rate for year(s):{' '}
                 <strong className="font-mono">{missingRateYears.join(', ')}</strong>. Export is
@@ -291,28 +293,30 @@ export function SettingsStep({
             <button
               type="button"
               onClick={copyPrevYearRateForMissing}
-              className="px-3 py-1.5 text-xs font-semibold text-white bg-red-700 hover:bg-red-800 rounded-md cursor-pointer"
+              className="px-3.5 py-1.5 text-xs font-semibold text-white bg-rose-700 hover:bg-rose-800 rounded-lg cursor-pointer transition-colors"
             >
               Copy previous year&apos;s rate (mark provisional)
             </button>
           </div>
         )}
 
-        <div className="overflow-x-auto border border-blue-200 rounded-lg">
+        <div className="overflow-x-auto border border-slate-200/80 rounded-xl">
           <table className="w-full text-xs border-collapse">
-            <thead className="bg-blue-50/90 text-blue-900/80">
+            <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
               <tr>
-                <th className="px-3 py-2 text-left font-semibold">Year</th>
-                <th className="px-3 py-2 text-right font-semibold">Rate (% p.a.)</th>
-                <th className="px-3 py-2 text-center font-semibold">Provisional?</th>
-                <th className="px-3 py-2 text-center font-semibold w-16">Delete</th>
+                <th className="px-4 py-2.5 text-left font-semibold">Year</th>
+                <th className="px-4 py-2.5 text-right font-semibold">Rate (% p.a.)</th>
+                <th className="px-4 py-2.5 text-center font-semibold">Provisional?</th>
+                <th className="px-4 py-2.5 text-center font-semibold w-20">Delete</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-blue-100">
+            <tbody className="divide-y divide-slate-100">
               {settings.rates.map((r, idx) => (
-                <tr key={r.year} className="hover:bg-blue-50/70">
-                  <td className="px-3 py-1.5 font-mono font-semibold text-blue-900">{r.year}</td>
-                  <td className="px-3 py-1.5 w-40">
+                <tr key={r.year} className="hover:bg-slate-50/90 transition-colors">
+                  <td className="px-4 py-2 font-mono font-semibold text-slate-900 tabular-nums">
+                    {r.year}
+                  </td>
+                  <td className="px-4 py-2 w-44">
                     <input
                       type="number"
                       step="0.01"
@@ -322,22 +326,22 @@ export function SettingsStep({
                           rate: e.target.value === '' ? null : Number(e.target.value),
                         })
                       }
-                      className="w-full px-2 py-1 text-xs font-mono tabular-nums text-right border border-blue-200 rounded bg-white"
+                      className="ui-input-sm font-mono tabular-nums text-right"
                     />
                   </td>
-                  <td className="px-3 py-1.5 text-center">
+                  <td className="px-4 py-2 text-center">
                     <input
                       type="checkbox"
                       checked={r.provisional}
                       onChange={(e) => updateRateRow(idx, { provisional: e.target.checked })}
-                      className="accent-purple-700 cursor-pointer"
+                      className="accent-[#1d4ed8] cursor-pointer"
                     />
                   </td>
-                  <td className="px-3 py-1.5 text-center">
+                  <td className="px-4 py-2 text-center">
                     <button
                       type="button"
                       onClick={() => deleteRateRow(idx)}
-                      className="text-blue-700/60 hover:text-red-700 p-1 cursor-pointer"
+                      className="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 cursor-pointer transition-colors"
                       aria-label={`Delete ${r.year}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -349,13 +353,13 @@ export function SettingsStep({
           </table>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <input
             type="number"
             placeholder="Year (e.g. 2027)"
             value={newYear}
             onChange={(e) => setNewYear(e.target.value)}
-            className="w-36 px-3 py-1.5 text-xs font-mono border border-blue-200 rounded-lg"
+            className="ui-input-sm w-40 font-mono"
           />
           <input
             type="number"
@@ -363,12 +367,12 @@ export function SettingsStep({
             placeholder="Rate % (e.g. 8.50)"
             value={newRate}
             onChange={(e) => setNewRate(e.target.value)}
-            className="w-36 px-3 py-1.5 text-xs font-mono border border-blue-200 rounded-lg"
+            className="ui-input-sm w-40 font-mono"
           />
           <button
             type="button"
             onClick={addRateRow}
-            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-blue-800 hover:bg-blue-900 rounded-lg cursor-pointer"
+            className="btn-primary px-3.5 py-1.5 text-xs rounded-lg"
           >
             <Plus className="w-3.5 h-3.5" />
             Add year
@@ -376,14 +380,14 @@ export function SettingsStep({
         </div>
 
         {/* COF Note settings */}
-        <div className="pt-4 border-t border-blue-200 space-y-3">
-          <div className="flex items-center justify-between">
-            <label className="inline-flex items-center gap-2 text-xs font-semibold text-blue-900 cursor-pointer">
+        <div className="pt-5 border-t border-slate-200/80 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={settings.showCofNote}
                 onChange={(e) => update({ showCofNote: e.target.checked })}
-                className="accent-purple-700"
+                className="accent-[#1d4ed8] cursor-pointer"
               />
               Show italic Note under Cost of Fund table
             </label>
@@ -391,16 +395,16 @@ export function SettingsStep({
               <button
                 type="button"
                 onClick={() => update({ customCofNoteText: null })}
-                className="text-xs text-purple-800 hover:underline cursor-pointer"
+                className="text-xs font-medium text-[#1d4ed8] hover:text-[#0f2557] cursor-pointer transition-colors"
               >
                 Reset note to template
               </button>
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-[11px] font-medium text-blue-900/65 mb-1">
+              <label className="block text-[11px] font-medium text-slate-500 mb-1">
                 Provisional Year
               </label>
               <input
@@ -411,7 +415,7 @@ export function SettingsStep({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-blue-900/65 mb-1">
+              <label className="block text-[11px] font-medium text-slate-500 mb-1">
                 Last Available Month
               </label>
               <input
@@ -422,7 +426,7 @@ export function SettingsStep({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-blue-900/65 mb-1">
+              <label className="block text-[11px] font-medium text-slate-500 mb-1">
                 Last Month Rate (%)
               </label>
               <input
@@ -438,25 +442,27 @@ export function SettingsStep({
           </div>
 
           <div>
-            <label className="block text-[11px] font-medium text-blue-900/65 mb-1">
+            <label className="block text-[11px] font-medium text-slate-500 mb-1">
               Full Note Text (directly editable)
             </label>
             <textarea
               rows={2}
               value={buildCofNoteText(settings)}
               onChange={(e) => update({ customCofNoteText: e.target.value })}
-              className="w-full px-3 py-2 text-xs border border-blue-200 rounded-lg bg-white text-blue-950 focus:outline-none focus:border-purple-600"
+              className="ui-input text-xs leading-relaxed"
             />
           </div>
         </div>
       </div>
 
       {/* Section 3: Headers & Customer Overrides */}
-      <div className="glass-panel-strong border border-blue-200 rounded-xl p-5 space-y-4">
-        <h3 className="text-base font-bold text-blue-950">Report Header Texts &amp; Overrides</h3>
+      <div className="surface-card rounded-2xl p-6 space-y-5">
+        <h3 className="font-display text-base font-bold text-slate-900">
+          Report Header Texts &amp; Overrides
+        </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
-            <label className="block text-xs font-medium text-blue-900/75 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               COF Title Line 1
             </label>
             <input
@@ -467,7 +473,7 @@ export function SettingsStep({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-blue-900/75 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Settlement Header 1
             </label>
             <input
@@ -478,7 +484,7 @@ export function SettingsStep({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-blue-900/75 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Settlement Header 2
             </label>
             <input
@@ -489,7 +495,7 @@ export function SettingsStep({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-blue-900/75 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Settlement Header 3
             </label>
             <input
@@ -503,7 +509,7 @@ export function SettingsStep({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
           <div>
-            <label className="block text-xs font-medium text-blue-900/75 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Customer Name (auto: {detectedCustomerName || '—'})
             </label>
             <input
@@ -517,7 +523,7 @@ export function SettingsStep({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-blue-900/75 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Branch Name (auto: {detectedBranchName || '—'})
             </label>
             <input
@@ -531,7 +537,7 @@ export function SettingsStep({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-blue-900/75 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               CL Status in COF Header (auto: {detectedClStatus || '—'})
             </label>
             <input
@@ -548,12 +554,14 @@ export function SettingsStep({
       </div>
 
       {/* Section 4: Settlement Summary Manual Fields */}
-      <div className="glass-panel-strong border border-blue-200 rounded-xl p-5 space-y-5">
-        <h3 className="text-base font-bold text-blue-950">Settlement Summary Fields</h3>
+      <div className="surface-card rounded-2xl p-6 space-y-5">
+        <h3 className="font-display text-base font-bold text-slate-900">
+          Settlement Summary Fields
+        </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs font-medium text-blue-900/75 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Proprietor / Directors
             </label>
             <input
@@ -564,7 +572,7 @@ export function SettingsStep({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-blue-900/75 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               1st Sanction Date
             </label>
             <input
@@ -576,7 +584,7 @@ export function SettingsStep({
           </div>
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-xs font-medium text-blue-900/75">
+              <label className="text-xs font-medium text-slate-600">
                 Last Sanction Date &amp; CL Status
               </label>
               {detectedClStatus && (
@@ -589,7 +597,7 @@ export function SettingsStep({
                         : detectedClStatus,
                     })
                   }
-                  className="text-[11px] font-medium text-purple-800 hover:underline cursor-pointer"
+                  className="text-[11px] font-medium text-[#1d4ed8] hover:text-[#0f2557] transition-colors cursor-pointer"
                 >
                   Insert &quot;{detectedClStatus}&quot;
                 </button>
@@ -603,7 +611,7 @@ export function SettingsStep({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-blue-900/75 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Charges (Legal &amp; Others) in Section B (BDT Million)
             </label>
             <input
@@ -615,7 +623,7 @@ export function SettingsStep({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-blue-900/75 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Unapplied-Profit Treatment
             </label>
             <select
@@ -633,9 +641,9 @@ export function SettingsStep({
         </div>
 
         {/* Security Valuation & Legal */}
-        <div className="pt-4 border-t border-blue-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="pt-4 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <div>
-            <label className="block text-xs font-medium text-blue-900/75 mb-1">Valuer Name</label>
+            <label className="block text-xs font-medium text-slate-600 mb-1">Valuer Name</label>
             <input
               type="text"
               placeholder="e.g. XYZ Surveyors"
@@ -645,7 +653,7 @@ export function SettingsStep({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-blue-900/75 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Valuation Date
             </label>
             <input
@@ -657,7 +665,7 @@ export function SettingsStep({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-blue-900/75 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Market Value (MV, BDT Mn)
             </label>
             <input
@@ -675,7 +683,7 @@ export function SettingsStep({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-blue-900/75 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Forced Sale Value (FSV, Mn)
             </label>
             <input
@@ -693,7 +701,7 @@ export function SettingsStep({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-blue-900/75 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               FSV Coverage (%) Override
             </label>
             <input
@@ -714,7 +722,7 @@ export function SettingsStep({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-blue-900/75 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Legal Position: NI ACT
             </label>
             <input
@@ -726,7 +734,7 @@ export function SettingsStep({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-blue-900/75 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Legal Position: Artharin &amp; Other
             </label>
             <input
@@ -740,16 +748,16 @@ export function SettingsStep({
         </div>
 
         {/* Remarks */}
-        <div className="pt-4 border-t border-blue-200 grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="space-y-2">
+        <div className="pt-5 border-t border-slate-200/80 grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-bold text-blue-900">
+              <p className="text-xs font-bold text-slate-900">
                 Standard Remarks Pick-List ({standardRemarksList.length})
               </p>
               <button
                 type="button"
                 onClick={resetStandardRemarks}
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-purple-800 hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#1d4ed8] hover:text-[#0f2557] cursor-pointer transition-colors"
               >
                 <RotateCcw className="w-3 h-3" />
                 Reset defaults
@@ -759,13 +767,13 @@ export function SettingsStep({
               {standardRemarksList.map((txt, idx) => {
                 const checked = settings.remarks.includes(txt);
                 return (
-                  <div key={idx} className="flex items-center gap-2">
+                  <div key={idx} className="flex items-center gap-2 group">
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggleStandardRemark(txt)}
                       aria-label={`Select remark ${idx + 1}`}
-                      className="accent-purple-700 shrink-0 cursor-pointer"
+                      className="accent-[#1d4ed8] shrink-0 cursor-pointer"
                     />
                     <input
                       type="text"
@@ -773,13 +781,13 @@ export function SettingsStep({
                       onChange={(e) => updateStandardRemark(idx, e.target.value)}
                       placeholder="Enter remark text..."
                       aria-label={`Standard remark ${idx + 1}`}
-                      className="flex-1 px-2.5 py-1 text-xs border border-blue-200 rounded-lg bg-white text-blue-950 focus:outline-none focus:border-purple-600"
+                      className="ui-input-sm flex-1"
                     />
                     <button
                       type="button"
                       onClick={() => deleteStandardRemarkItem(idx)}
                       aria-label={`Delete standard remark ${idx + 1}`}
-                      className="p-1 text-blue-700/60 hover:text-red-700 shrink-0 cursor-pointer"
+                      className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 shrink-0 cursor-pointer transition-colors"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -805,7 +813,7 @@ export function SettingsStep({
                 type="button"
                 onClick={addStandardRemarkItem}
                 disabled={!newStandardRemark.trim()}
-                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-blue-800 hover:bg-blue-900 rounded-lg cursor-pointer disabled:opacity-40 whitespace-nowrap"
+                className="btn-primary px-3.5 py-2 text-xs rounded-lg shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add to list
@@ -829,19 +837,19 @@ export function SettingsStep({
                 type="button"
                 onClick={addCustomRemark}
                 disabled={!customRemark.trim()}
-                className="px-3 py-1.5 text-xs font-semibold text-white bg-blue-800 hover:bg-blue-900 rounded-lg cursor-pointer disabled:opacity-40 whitespace-nowrap"
+                className="btn-secondary px-4 py-2 text-xs rounded-lg shrink-0"
               >
                 Add
               </button>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <p className="text-xs font-bold text-blue-900">
+          <div className="space-y-2.5">
+            <p className="text-xs font-bold text-slate-900">
               Selected Remarks ({settings.remarks.length}) — printed order
             </p>
             {settings.remarks.length === 0 ? (
-              <p className="text-xs text-blue-900/65 border border-dashed border-blue-200 rounded-lg p-4">
+              <p className="text-xs text-slate-500 border border-dashed border-slate-300 rounded-xl p-5 bg-slate-50/60">
                 No remarks selected. Rows 1–5 will remain blank in the Settlement Summary.
               </p>
             ) : (
@@ -849,9 +857,9 @@ export function SettingsStep({
                 {settings.remarks.map((r, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center gap-2 bg-blue-50/70 border border-blue-200 rounded-lg p-2"
+                    className="flex items-center gap-2 bg-slate-50/80 border border-slate-200 rounded-xl p-2 transition-colors hover:border-slate-300"
                   >
-                    <span className="text-xs font-mono font-semibold text-blue-900/65 w-5 text-center">
+                    <span className="text-xs font-mono font-semibold text-slate-500 tabular-nums w-6 text-center shrink-0">
                       {idx + 1}.
                     </span>
                     <input
@@ -863,13 +871,13 @@ export function SettingsStep({
                         );
                         update({ remarks: next });
                       }}
-                      className="flex-1 px-2 py-1 text-xs border border-blue-200 rounded bg-white"
+                      className="ui-input-sm flex-1"
                     />
                     <button
                       type="button"
                       onClick={() => moveRemark(idx, -1)}
                       disabled={idx === 0}
-                      className="p-1 text-blue-900/65 hover:text-blue-950 disabled:opacity-30 cursor-pointer"
+                      className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-200/60 rounded-lg disabled:opacity-30 cursor-pointer transition-colors"
                     >
                       <ArrowUp className="w-3.5 h-3.5" />
                     </button>
@@ -877,7 +885,7 @@ export function SettingsStep({
                       type="button"
                       onClick={() => moveRemark(idx, 1)}
                       disabled={idx === settings.remarks.length - 1}
-                      className="p-1 text-blue-900/65 hover:text-blue-950 disabled:opacity-30 cursor-pointer"
+                      className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-200/60 rounded-lg disabled:opacity-30 cursor-pointer transition-colors"
                     >
                       <ArrowDown className="w-3.5 h-3.5" />
                     </button>
@@ -886,7 +894,7 @@ export function SettingsStep({
                       onClick={() =>
                         update({ remarks: settings.remarks.filter((_, i) => i !== idx) })
                       }
-                      className="p-1 text-blue-700/60 hover:text-red-700 cursor-pointer"
+                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer transition-colors"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
