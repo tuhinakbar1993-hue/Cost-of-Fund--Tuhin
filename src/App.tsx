@@ -16,6 +16,7 @@ import {
   PartyPerformanceReport,
 } from './types';
 import { getTodayISO } from './utils/date';
+import { FloatingDevBadge } from './ui/FloatingDevBadge';
 import { OutputsStep } from './ui/OutputsStep';
 import { ReviewStep } from './ui/ReviewStep';
 import { SelfTestModal } from './ui/SelfTestModal';
@@ -199,6 +200,7 @@ export default function App() {
           loadingSample={loadingSample}
           sampleError={sampleError}
         />
+        <FloatingDevBadge />
         {showSelfTest && <SelfTestModal onClose={() => setShowSelfTest(false)} />}
       </>
     );
@@ -387,6 +389,7 @@ export default function App() {
         </div>
       </footer>
 
+      <FloatingDevBadge />
       {showSelfTest && <SelfTestModal onClose={() => setShowSelfTest(false)} />}
     </div>
   );
