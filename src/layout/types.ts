@@ -42,6 +42,7 @@ export interface SheetMerge {
 export interface SheetColumn {
   widthChars: number;
   widthPx: number;
+  isDefaultWidth?: boolean;
 }
 
 export interface SheetRow {
@@ -64,8 +65,9 @@ export interface SheetPageSetup {
   fitHeight: number;
   hCenter: boolean;
   vCenter: boolean;
-  printArea?: string; // e.g. 'A1:E57'
+  printArea?: string; // e.g. 'A1:L57'
   showGridLines: boolean;
+  viewShowGridLines?: boolean;
 }
 
 export interface Sheet {

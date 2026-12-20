@@ -56,6 +56,16 @@ export function formatCellDisplay(cell: SheetCell): string {
       }
       return raw < 0 ? `-${Math.abs(raw).toFixed(4)}` : raw.toFixed(4);
     }
+    if (fmt === '0.000') {
+      return formatPlain(raw, 3);
+    }
+    if (fmt.includes('0.000') && fmt.includes('"-"')) {
+      if (Math.abs(raw) < 0.0000001) return '-';
+      if (fmt.startsWith('_(')) {
+        return formatWithCommas(raw, 3);
+      }
+      return raw < 0 ? `-${Math.abs(raw).toFixed(3)}` : raw.toFixed(3);
+    }
     if (fmt.includes('#,##0.00') && fmt.includes('"-"')) {
       if (Math.abs(raw) < 0.0000001) return '-';
       return formatWithCommas(raw, 2);

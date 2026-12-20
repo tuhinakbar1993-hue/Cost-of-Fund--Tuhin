@@ -203,6 +203,50 @@ export function SelfTestModal({ onClose }: SelfTestModalProps) {
       await wbSet.xlsx.load(setXlsx.buffer as ArrayBuffer);
       const wsSet = wbSet.getWorksheet('Cust Name');
 
+      const getFormula = (addr: string): string | undefined => {
+        const val = wsSet?.getCell(addr).value;
+        return val && typeof val === 'object' && 'formula' in val ? val.formula : undefined;
+      };
+      const expectedMerges = [
+        'B1:K1',
+        'B11:K11',
+        'C12:J12',
+        'B20:J20',
+        'B21:K21',
+        'B22:K22',
+        'B28:J28',
+        'B29:K29',
+        'B30:J30',
+        'B31:K31',
+        'C37:J37',
+        'B41:J41',
+        'B42:K42',
+        'C43:J43',
+        'B47:K47',
+        'C48:J48',
+        'C49:E49',
+        'F49:K49',
+        'C50:E50',
+        'F50:K50',
+        'B51:K51',
+        'B52:K52',
+        'C53:K53',
+        'C57:K57',
+      ];
+      const mergeSet = new Set(wsSet?.model.merges ?? []);
+      const mergesOk = expectedMerges.every((m) => mergeSet.has(m));
+      const formulasOk =
+        getFormula('K20') === 'SUM(K13:K19)' &&
+        getFormula('K28') === 'SUM(K24:K26)-K27' &&
+        getFormula('K30') === '(K20-K28)' &&
+        getFormula('K33') === 'K13' &&
+        getFormula('K34') === 'K14' &&
+        getFormula('K35') === 'K15' &&
+        getFormula('K37') === '(SUM(K33:K36))' &&
+        getFormula('K38') === 'K17' &&
+        getFormula('K39') === 'K18' &&
+        getFormula('K41') === 'SUM(K33:K40)-K37';
+
       const t7Ok =
         Boolean(wsCof) &&
         wsCof?.pageSetup.orientation === 'landscape' &&
@@ -210,13 +254,18 @@ export function SelfTestModal({ onClose }: SelfTestModalProps) {
         wsCof?.pageSetup.fitToWidth === 1 &&
         wsCof?.pageSetup.fitToHeight === 0 &&
         Boolean(wsSet) &&
+        wsSet?.rowCount === 57 &&
         wsSet?.pageSetup.orientation === 'portrait' &&
         wsSet?.pageSetup.paperSize === 9 &&
-        wsSet?.pageSetup.printArea === 'A1:E57' &&
+        wsSet?.pageSetup.printArea === 'A1:L57' &&
         wsSet?.pageSetup.fitToWidth === 1 &&
         wsSet?.pageSetup.fitToHeight === 1 &&
         wsSet?.pageSetup.horizontalCentered === true &&
         wsSet?.pageSetup.verticalCentered === true &&
+        wsSet?.pageSetup.showGridLines === false &&
+        wsSet?.views?.[0]?.showGridLines === false &&
+        mergesOk &&
+        formulasOk &&
         cofDocx.size > 1000 &&
         setDocx.size > 1000 &&
         cofPdf.byteLength > 1000 &&
@@ -226,7 +275,7 @@ export function SelfTestModal({ onClose }: SelfTestModalProps) {
         id: 't7',
         label: '7. XLSX, DOCX & PDF export verification & page setup check',
         passed: t7Ok,
-        detail: `COF XLSX=${cofXlsx.byteLength}B, Set XLSX=${setXlsx.byteLength}B (printArea=${wsSet?.pageSetup.printArea}), PDFs=${cofPdf.byteLength}B/${setPdf.byteLength}B`,
+        detail: `COF XLSX=${cofXlsx.byteLength}B, Set XLSX=${setXlsx.byteLength}B (printArea=${wsSet?.pageSetup.printArea}, mergesOk=${mergesOk}, formulasOk=${formulasOk}), PDFs=${cofPdf.byteLength}B/${setPdf.byteLength}B`,
       });
     } catch (err) {
       items.push({

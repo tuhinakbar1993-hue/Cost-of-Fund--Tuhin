@@ -237,9 +237,25 @@ export async function sheetToPdfBytes(sheet: Sheet): Promise<Uint8Array> {
             doc.setTextColor(0, 0, 0);
 
             const padX = 2.5 * s;
-            const innerW = Math.max(2, w - padX * 2);
+            let drawW = w;
+            if (
+              !cell.style.wrapText &&
+              !borders?.right &&
+              (cell.style.hAlign || 'left') === 'left' &&
+              endCol === c
+            ) {
+              let nextC = c + 1;
+              while (nextC <= maxCol) {
+                const nb = cellMap.get(`${r}:${nextC}`);
+                if (mergedSkip.has(`${r}:${nextC}`)) break;
+                if (nb && (formatCellDisplay(nb) || nb.style.borders?.left || nb.style.fillArgb)) break;
+                drawW += colWidthsPt[nextC - 1];
+                nextC++;
+              }
+            }
+            const innerW = Math.max(2, drawW - padX * 2);
             const lines: string[] = cell.style.wrapText
-              ? (doc.splitTextToSize(text, innerW) as string[])
+              ? (doc.splitTextToSize(text, Math.max(2, w - padX * 2)) as string[])
               : [text];
 
             const lineHeight = fontSizePt * 1.15;

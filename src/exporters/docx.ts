@@ -86,17 +86,41 @@ export async function sheetToDocxBlob(sheet: Sheet): Promise<Blob> {
       if (mergedSkip.has(key)) continue;
 
       const merge = mergeByAnchor.get(key);
-      const colSpan = merge ? merge.endCol - merge.startCol + 1 : 1;
+      let colSpan = merge ? merge.endCol - merge.startCol + 1 : 1;
       const rowSpan = merge ? merge.endRow - merge.startRow + 1 : 1;
+
+      const cell = cellMap.get(key);
+      const style = cell?.style;
+      const text = cell ? formatCellDisplay(cell) : '';
+
+      // Word tables clip overflowing text; span empty unbordered neighbors (e.g., B10 label)
+      let skipExtra = 0;
+      if (
+        text &&
+        !style?.wrapText &&
+        !style?.borders?.right &&
+        (style?.hAlign || 'left') === 'left' &&
+        colSpan === 1 &&
+        rowSpan === 1
+      ) {
+        let nextC = c + 1;
+        while (nextC <= maxCol) {
+          if (mergedSkip.has(`${r}:${nextC}`) || mergeByAnchor.has(`${r}:${nextC}`)) break;
+          const nb = cellMap.get(`${r}:${nextC}`);
+          if (nb && (formatCellDisplay(nb) || nb.style.borders?.left || nb.style.fillArgb)) break;
+          colSpan++;
+          skipExtra++;
+          nextC++;
+        }
+      }
 
       let cellWidthTwips = 0;
       for (let cc = c; cc < c + colSpan; cc++) {
         cellWidthTwips += colWidthsTwips[cc - 1];
       }
-
-      const cell = cellMap.get(key);
-      const style = cell?.style;
-      const text = cell ? formatCellDisplay(cell) : '';
+      if (skipExtra > 0) {
+        c += skipExtra;
+      }
 
       // Font size in half-points (rounded to nearest 0.5pt)
       const scaledPt = Math.max(5, Math.round((style?.fontSize ?? 10.5) * s * 2) / 2);

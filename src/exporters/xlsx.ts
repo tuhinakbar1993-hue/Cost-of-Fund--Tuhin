@@ -21,7 +21,7 @@ export async function sheetToXlsxBuffer(sheet: Sheet): Promise<Uint8Array> {
     properties: {
       defaultRowHeight: 14.5,
     },
-    views: [{ showGridLines: true }],
+    views: [{ showGridLines: sheet.page.viewShowGridLines ?? true }],
     pageSetup: {
       paperSize: 9, // A4
       orientation: sheet.page.orientation,
@@ -43,10 +43,10 @@ export async function sheetToXlsxBuffer(sheet: Sheet): Promise<Uint8Array> {
     },
   });
 
-  // Set column widths
-  ws.columns = sheet.columns.map((col) => ({
-    width: col.widthChars,
-  }));
+  // Set column widths (preserve native Excel default width when flagged)
+  ws.columns = sheet.columns.map((col) =>
+    col.isDefaultWidth ? {} : { width: col.widthChars }
+  );
 
   // Set row heights
   sheet.rows.forEach((row, idx) => {
@@ -71,6 +71,7 @@ export async function sheetToXlsxBuffer(sheet: Sheet): Promise<Uint8Array> {
       size: cell.style.fontSize,
       bold: Boolean(cell.style.bold),
       italic: Boolean(cell.style.italic),
+      color: { argb: 'FF000000' },
     };
 
     if (cell.style.hAlign || cell.style.vAlign || cell.style.wrapText) {

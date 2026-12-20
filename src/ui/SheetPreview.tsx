@@ -100,6 +100,23 @@ export function SheetPreview({ sheet, zoom = 1 }: SheetPreviewProps) {
                     const st = cell?.style;
                     const borders = st?.borders;
 
+                    const cellText = cell ? formatCellDisplay(cell) : '';
+                    const isEmptyOrAbsent = (rr: number, cc: number) => {
+                      const nb = cellMap.get(`${rr}:${cc}`);
+                      if (mergedSkip.has(`${rr}:${cc}`)) return false;
+                      if (!nb) return true;
+                      const nbVal = formatCellDisplay(nb);
+                      return !nbVal && !nb.style.borders?.left && !nb.style.borders?.top && !nb.style.fillArgb;
+                    };
+                    const canOverflowRight =
+                      Boolean(cellText) &&
+                      !st?.wrapText &&
+                      (st?.hAlign ?? 'left') === 'left' &&
+                      !borders?.right &&
+                      c < maxCol &&
+                      colSpan === 1 &&
+                      isEmptyOrAbsent(r, c + 1);
+
                     const tdStyle: React.CSSProperties = {
                       fontSize: `${(st?.fontSize ?? 10.5) * 1.3333 * zoom}px`,
                       fontWeight: st?.bold ? 700 : 400,
@@ -107,7 +124,9 @@ export function SheetPreview({ sheet, zoom = 1 }: SheetPreviewProps) {
                       textAlign: st?.hAlign || 'left',
                       verticalAlign: st?.vAlign || 'top',
                       whiteSpace: st?.wrapText ? 'normal' : 'nowrap',
-                      overflow: 'hidden',
+                      overflow: canOverflowRight ? 'visible' : 'hidden',
+                      position: canOverflowRight ? 'relative' : undefined,
+                      zIndex: canOverflowRight ? 1 : undefined,
                       backgroundColor: argbToCss(st?.fillArgb),
                       borderTop: borders?.top ? '1px solid #000' : 'none',
                       borderBottom: borders?.bottom ? '1px solid #000' : 'none',

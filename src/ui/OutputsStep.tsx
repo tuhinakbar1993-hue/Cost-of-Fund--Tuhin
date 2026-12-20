@@ -242,7 +242,7 @@ export function OutputsStep({
           <div className="space-y-0.5">
             <h3 className="font-display text-sm font-bold text-slate-900">Settlement Summary</h3>
             <p className="text-xs text-slate-500">
-              A4 Portrait · Print Area {settlementSheet.page.printArea || 'A1:E57'}
+              A4 Portrait · Print Area {settlementSheet.page.printArea || 'A1:L57'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
