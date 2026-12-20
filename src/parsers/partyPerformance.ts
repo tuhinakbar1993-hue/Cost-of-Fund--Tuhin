@@ -25,12 +25,27 @@ interface ColBounds {
   rebateX: number;
 }
 
-function detectColumnBounds(lines: PdfLine[]): ColBounds {
-  let disbX = 250;
-  let recX = 328;
-  let outX = 405;
-  let incomeX = 465;
-  let rebateX = 535;
+function clusterXs(xs: number[], tolerance = 15): number[] {
+  if (xs.length === 0) return [];
+  const sorted = [...xs].sort((a, b) => a - b);
+  const clusters: number[][] = [[sorted[0]]];
+  for (let i = 1; i < sorted.length; i++) {
+    const last = clusters[clusters.length - 1];
+    if (sorted[i] - last[last.length - 1] <= tolerance) {
+      last.push(sorted[i]);
+    } else {
+      clusters.push([sorted[i]]);
+    }
+  }
+  return clusters.map((c) => c.reduce((s, v) => s + v, 0) / c.length);
+}
+
+function detectColumnBounds(lines: PdfLine[], fallback?: ColBounds): ColBounds {
+  let disbX = fallback?.disbX ?? 250;
+  let recX = fallback?.recX ?? 328;
+  let outX = fallback?.outX ?? 405;
+  let incomeX = fallback?.incomeX ?? 465;
+  let rebateX = fallback?.rebateX ?? 535;
 
   // Prefer the 3 "Principal" subheaders if present (they align closely with the numbers)
   const principalXs: number[] = [];
@@ -43,11 +58,11 @@ function detectColumnBounds(lines: PdfLine[]): ColBounds {
     }
   }
 
-  if (principalXs.length >= 3) {
-    principalXs.sort((a, b) => a - b);
-    disbX = principalXs[0];
-    recX = principalXs[1];
-    outX = principalXs[2];
+  const distinctPrincipals = clusterXs(principalXs, 15);
+  if (distinctPrincipals.length >= 3) {
+    disbX = distinctPrincipals[0];
+    recX = distinctPrincipals[1];
+    outX = distinctPrincipals[2];
   } else {
     for (const l of lines) {
       for (const item of l.items) {
@@ -78,13 +93,34 @@ function assignColumn(
   return candidates[0].key;
 }
 
+function selectFiveRows(
+  items: Array<{ y: number; val: number }>,
+  anchorY?: number
+): Array<{ y: number; val: number }> {
+  const sorted = [...items].sort((a, b) => b.y - a.y);
+  if (sorted.length <= 5 || anchorY === undefined) return sorted;
+
+  let bestStart = 0;
+  let bestDist = Infinity;
+  for (let start = 0; start <= sorted.length - 5; start++) {
+    // Anchor label ("Customer Total" / "Product Total" / account row) sits on row index 2 (middle row)
+    const dist = Math.abs(sorted[start + 2].y - anchorY);
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestStart = start;
+    }
+  }
+  return sorted.slice(bestStart, bestStart + 5);
+}
+
 /**
  * Extracts a 5-row block (Principal, Profit, Others, Compensation, Total)
  * sorted top-to-bottom (highest Y first).
  */
 function parseBlockByColumns(
   blockLines: PdfLine[],
-  bounds: ColBounds
+  bounds: ColBounds,
+  anchorY?: number
 ): {
   principal: PartyPerformanceMetric;
   profit: PartyPerformanceMetric;
@@ -123,38 +159,38 @@ function parseBlockByColumns(
   }
 
   // Sort each column descending by Y (top row = index 0 = Principal, index 4 = Total)
-  disbItems.sort((a, b) => b.y - a.y);
-  recItems.sort((a, b) => b.y - a.y);
-  outItems.sort((a, b) => b.y - a.y);
+  const disbRows = selectFiveRows(disbItems, anchorY);
+  const recRows = selectFiveRows(recItems, anchorY);
+  const outRows = selectFiveRows(outItems, anchorY);
 
   const get5 = (arr: Array<{ val: number }>, idx: number) => (idx < arr.length ? arr[idx].val : 0);
-  const confident = disbItems.length >= 5 && recItems.length >= 5 && outItems.length >= 5;
+  const confident = disbRows.length >= 5 && recRows.length >= 5 && outRows.length >= 5;
 
   return {
     principal: {
-      disbursement: get5(disbItems, 0),
-      recovery: get5(recItems, 0),
-      outstanding: get5(outItems, 0),
+      disbursement: get5(disbRows, 0),
+      recovery: get5(recRows, 0),
+      outstanding: get5(outRows, 0),
     },
     profit: {
-      disbursement: get5(disbItems, 1),
-      recovery: get5(recItems, 1),
-      outstanding: get5(outItems, 1),
+      disbursement: get5(disbRows, 1),
+      recovery: get5(recRows, 1),
+      outstanding: get5(outRows, 1),
     },
     others: {
-      disbursement: get5(disbItems, 2),
-      recovery: get5(recItems, 2),
-      outstanding: get5(outItems, 2),
+      disbursement: get5(disbRows, 2),
+      recovery: get5(recRows, 2),
+      outstanding: get5(outRows, 2),
     },
     compensation: {
-      disbursement: get5(disbItems, 3),
-      recovery: get5(recItems, 3),
-      outstanding: get5(outItems, 3),
+      disbursement: get5(disbRows, 3),
+      recovery: get5(recRows, 3),
+      outstanding: get5(outRows, 3),
     },
     total: {
-      disbursement: get5(disbItems, 4),
-      recovery: get5(recItems, 4),
-      outstanding: get5(outItems, 4),
+      disbursement: get5(disbRows, 4),
+      recovery: get5(recRows, 4),
+      outstanding: get5(outRows, 4),
     },
     income: incomeVals[0] ?? 0,
     rebateAllowed: rebateVals[0] ?? 0,
@@ -199,10 +235,23 @@ export function parsePartyPerformancePdf(
   const sanctionAmount = sancMatch ? parseNumber(sancMatch[1]) : 0;
   if (!sancMatch) uncertainFields.push('sanctionAmount');
 
-  const bounds = detectColumnBounds(allLines);
+  const globalBounds = detectColumnBounds(allLines);
 
-  // Locate Customer Total block (use Y-window +-38pt around "Customer Total" anchor)
-  const custTotalLine = allLines.find((l) => /Customer\s+Total/i.test(l.text));
+  // Locate Customer Total block on the specific page containing it (search from last page backwards)
+  let custTotalPageLines: PdfLine[] | null = null;
+  let custTotalLine: PdfLine | null = null;
+  for (let pIdx = extracted.pages.length - 1; pIdx >= 0; pIdx--) {
+    const pageLines = extracted.pages[pIdx].lines;
+    for (let lIdx = pageLines.length - 1; lIdx >= 0; lIdx--) {
+      if (/Customer\s+Total/i.test(pageLines[lIdx].text)) {
+        custTotalPageLines = pageLines;
+        custTotalLine = pageLines[lIdx];
+        break;
+      }
+    }
+    if (custTotalLine) break;
+  }
+
   let customerTotal = {
     principal: emptyMetric(),
     profit: emptyMetric(),
@@ -213,14 +262,34 @@ export function parsePartyPerformancePdf(
     rebateAllowed: 0,
   };
 
-  if (custTotalLine) {
+  if (custTotalLine && custTotalPageLines) {
     const anchorY = custTotalLine.y;
-    const blockLines = allLines.filter(
+    const custBounds = detectColumnBounds(custTotalPageLines, globalBounds);
+
+    // Exclude any preceding Product Total or account block above Customer Total using exact midpoint boundary
+    let upperBoundY = anchorY + 42;
+    for (const l of custTotalPageLines) {
+      if (l.y > anchorY + 5 && /Product\s+Total/i.test(l.text)) {
+        const midpoint = (l.y + anchorY) / 2;
+        if (midpoint < upperBoundY) upperBoundY = midpoint;
+      }
+    }
+
+    // Exclude footer lines below Customer Total
+    let lowerBoundY = anchorY - 45;
+    for (const l of custTotalPageLines) {
+      if (l.y < anchorY - 5 && /Prepared\s+by|\bPage\s+\d+\s+of\s+\d+/i.test(l.text)) {
+        if (l.y > lowerBoundY) lowerBoundY = l.y;
+      }
+    }
+
+    const blockLines = custTotalPageLines.filter(
       (l) =>
-        Math.abs(l.y - anchorY) <= 38 &&
-        !/Prepared\s+by|Product\s+Total/i.test(l.text)
+        l.y < upperBoundY &&
+        l.y > lowerBoundY &&
+        !/Prepared\s+by|Product\s+Total|\bPage\s+\d+\s+of\s+\d+/i.test(l.text)
     );
-    const parsedTotal = parseBlockByColumns(blockLines, bounds);
+    const parsedTotal = parseBlockByColumns(blockLines, custBounds, anchorY);
     customerTotal = {
       principal: parsedTotal.principal,
       profit: parsedTotal.profit,
@@ -244,6 +313,7 @@ export function parsePartyPerformancePdf(
   // Locate per-account rows: lines containing an account number (>=8 digits) + 2 dates
   const accounts: PartyPerformanceAccount[] = [];
   for (const page of extracted.pages) {
+    const pageBounds = detectColumnBounds(page.lines, globalBounds);
     for (const line of page.lines) {
       const acMatch = line.text.match(
         /^\s*(?:(\d+)\s+)?(0\d{7,}|[1-9]\d{8,})\s+(\d{2}\/\d{2}\/\d{2,4})\s+(\d{2}\/\d{2}\/\d{2,4})/
@@ -260,7 +330,7 @@ export function parsePartyPerformancePdf(
             Math.abs(l.y - anchorY) <= 38 &&
             !/Product\s+Total|Customer\s+Total|Disbursement\s+Amt/i.test(l.text)
         );
-        const block = parseBlockByColumns(blockLines, bounds);
+        const block = parseBlockByColumns(blockLines, pageBounds, anchorY);
         accounts.push({
           id: `pp-${accountNo}`,
           slNo,

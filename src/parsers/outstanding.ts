@@ -54,9 +54,9 @@ export function parseOutstandingPdf(extracted: ExtractedPdf, fileName: string): 
       continue;
     }
 
-    if (/Grand\s*Total\s*:/i.test(txt)) {
-      const afterColon = txt.split(/Grand\s*Total\s*:/i)[1] ?? '';
-      const nums = afterColon.match(/-?[\d,]+(?:\.\d+)?/g)?.map(parseNumber) ?? [];
+    if (/Grand\s*Total\b/i.test(txt)) {
+      const afterLabel = txt.split(/Grand\s*Total\s*:?/i)[1] ?? '';
+      const nums = afterLabel.match(/-?[\d,]+(?:\.\d+)?/g)?.map(parseNumber) ?? [];
       if (nums.length >= 8) {
         foundGrandTotal = true;
         grandTotal = {

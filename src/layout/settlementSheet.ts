@@ -136,14 +136,14 @@ export function buildSettlementSheet(
   });
 
   // Rows 13-19: Section A items
-  const secAItems: Array<{ sl: number; label: string; val: number; numFmt: string }> = [
+  const secAItems: Array<{ sl: number; label: string; val: number | null; numFmt: string }> = [
     { sl: 1, label: 'Principal', val: res.aPrincipal, numFmt: FMT_MILLION_DASH },
     { sl: 2, label: 'Charges (Legal & Others)', val: res.aCharges, numFmt: FMT_MILLION_ZERO },
     { sl: 3, label: 'Charged Profit', val: res.aChargedProfit, numFmt: FMT_MILLION_DASH },
-    { sl: 4, label: 'Gestation Rent', val: res.aGestationRent, numFmt: FMT_MILLION_DASH },
+    { sl: 4, label: 'Gestation Rent', val: null, numFmt: FMT_MILLION_DASH },
     { sl: 5, label: 'Compensation', val: res.aCompensation, numFmt: FMT_MILLION_DASH },
     { sl: 6, label: 'Uncharged Compensation', val: res.aUnchargedCompensation, numFmt: FMT_MILLION_DASH },
-    { sl: 7, label: 'Uncharged Profit', val: res.aUnchargedProfit, numFmt: FMT_MILLION_DASH },
+    { sl: 7, label: 'Uncharged Profit', val: null, numFmt: FMT_MILLION_DASH },
   ];
 
   secAItems.forEach((item, idx) => {
@@ -289,12 +289,12 @@ export function buildSettlementSheet(
     style: baseStyle({ bold: true, hAlign: 'center', fillArgb: FILL_GREEN, borders: allBorders() }),
   });
 
-  // Rows 33-36: Mirror D13..D16
-  const mirror1 = [
+  // Rows 33-36: Mirror D13..D16 (Gestation Rent left blank)
+  const mirror1: Array<{ sl: number; label: string; ref: string | null; val: number | null; fmt: string }> = [
     { sl: 1, label: 'Principal', ref: 'D13', val: res.aPrincipal, fmt: FMT_MILLION_DASH },
     { sl: 2, label: 'Charges (Legal & Others) ', ref: 'D14', val: res.aCharges, fmt: FMT_MILLION_ZERO },
     { sl: 3, label: 'Charged Profit ', ref: 'D15', val: res.aChargedProfit, fmt: FMT_MILLION_DASH },
-    { sl: 4, label: 'Gestation Rent ', ref: 'D16', val: res.aGestationRent, fmt: FMT_MILLION_DASH },
+    { sl: 4, label: 'Gestation Rent ', ref: null, val: null, fmt: FMT_MILLION_DASH },
   ];
   mirror1.forEach((m, idx) => {
     const r = 33 + idx;
@@ -313,8 +313,7 @@ export function buildSettlementSheet(
     cells.push({
       r,
       c: 4,
-      formula: m.ref,
-      cachedValue: m.val,
+      ...(m.ref !== null ? { formula: m.ref, cachedValue: m.val } : { value: null }),
       style: baseStyle({ hAlign: 'right', borders: allBorders(), numFmt: m.fmt }),
     });
   });
@@ -340,11 +339,11 @@ export function buildSettlementSheet(
     style: baseStyle({ bold: true, hAlign: 'right', vAlign: 'middle', borders: allBorders(), numFmt: FMT_MILLION_DASH }),
   });
 
-  // Rows 38-40: SL 6, 7, 8 (5 intentionally skipped)
-  const mirror2 = [
+  // Rows 38-40: SL 6, 7, 8 (5 intentionally skipped; Uncharged Profit left blank)
+  const mirror2: Array<{ sl: number; label: string; ref: string | null; val: number | null }> = [
     { sl: 6, label: 'Compensation', ref: 'D17', val: res.aCompensation },
     { sl: 7, label: 'Uncharged Compensation', ref: 'D18', val: res.aUnchargedCompensation },
-    { sl: 8, label: 'Uncharged Profit', ref: 'D19', val: res.aUnchargedProfit },
+    { sl: 8, label: 'Uncharged Profit', ref: null, val: null },
   ];
   mirror2.forEach((m, idx) => {
     const r = 38 + idx;
@@ -363,8 +362,7 @@ export function buildSettlementSheet(
     cells.push({
       r,
       c: 4,
-      formula: m.ref,
-      cachedValue: m.val,
+      ...(m.ref !== null ? { formula: m.ref, cachedValue: m.val } : { value: null }),
       style: baseStyle({ hAlign: 'right', borders: allBorders(), numFmt: FMT_MILLION_DASH }),
     });
   });

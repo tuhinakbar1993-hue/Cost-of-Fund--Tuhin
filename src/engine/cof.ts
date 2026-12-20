@@ -71,20 +71,15 @@ export function calculateCof(
     totalCof += subTotalCof;
   });
 
-  // Realized profit & compensation come from Party Performance Customer Total (fallback: sum of ledger credit profit/comp)
-  let realizedProfit = 0;
-  let realizedCompensation = 0;
-  if (partyPerformance) {
-    realizedProfit = partyPerformance.customerTotal.profit.recovery;
-    realizedCompensation = partyPerformance.customerTotal.compensation.recovery;
-  } else {
-    for (const l of ledgers) {
-      realizedProfit += l.transactions.reduce((s, t) => s + t.creditProfit, 0);
-      realizedCompensation += l.transactions.reduce((s, t) => s + t.creditCompensation, 0);
-    }
-  }
+  // Realized Profit & Compensation come strictly from Party Performance Customer Total (Recovery Amt. column)
+  const realizedProfit = partyPerformance
+    ? Number(partyPerformance.customerTotal.profit.recovery || 0)
+    : 0;
+  const realizedCompensation = partyPerformance
+    ? Number(partyPerformance.customerTotal.compensation.recovery || 0)
+    : 0;
 
-  const totalAlreadyRealized = realizedProfit + realizedCompensation;
+  const totalAlreadyRealized = Number((realizedProfit + realizedCompensation).toFixed(6));
   const surplusDeficit = totalCof - totalAlreadyRealized;
 
   return {

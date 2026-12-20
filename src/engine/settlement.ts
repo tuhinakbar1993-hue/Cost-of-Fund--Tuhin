@@ -6,8 +6,6 @@ import {
   PartyPerformanceReport,
   SettlementResult,
 } from '../types';
-import { compareISO } from '../utils/date';
-
 /**
  * Truncates (ROUNDDOWN) a Taka figure converted to BDT Million to 6 decimal places.
  * Equivalent to Excel ROUNDDOWN(taka / 1_000_000, 6).
@@ -24,12 +22,12 @@ function clean6(val: number): number {
 }
 
 export function calculateSettlement(
-  ledgers: LedgerReport[],
+  _ledgers: LedgerReport[],
   outstanding: OutstandingReport | null,
   partyPerformance: PartyPerformanceReport | null,
   cof: CofResult,
   settings: AppSettings,
-  settlementDate: string
+  _settlementDate: string
 ): SettlementResult {
   // Section A sources from Outstanding Grand Total
   const gt = outstanding?.grandTotal;
@@ -37,44 +35,13 @@ export function calculateSettlement(
   const aCharges = toMillionTrunc6(gt?.charge ?? 0);
   const aChargedProfit = toMillionTrunc6(gt?.profitOut ?? 0);
 
-  // Gestation rent: sum of last balance gestation across ledgers
-  const lastGestationTaka = ledgers.reduce((sum, l) => {
-    const filtered = l.transactions.filter((tx) => compareISO(tx.date, settlementDate) <= 0);
-    const lastTx = filtered[filtered.length - 1];
-    return sum + (lastTx ? lastTx.balanceGestation : l.bfBalances.gestation);
-  }, 0);
-  const aGestationRent = toMillionTrunc6(lastGestationTaka);
+  // Gestation Rent and Uncharged Profit must always remain blank (0 in totals)
+  const aGestationRent = 0;
   const aCompensation = toMillionTrunc6(gt?.compensation ?? 0);
 
-  // Classify Unapplied Pro per account (7.3)
-  let unchargedCompTaka = 0;
-  let unchargedProfitTaka = 0;
-  if (outstanding && outstanding.accounts.length > 0) {
-    for (const acc of outstanding.accounts) {
-      if (acc.unappliedPro === 0) continue;
-      if (settings.unappliedProMode === 'uncharged_compensation') {
-        unchargedCompTaka += acc.unappliedPro;
-      } else if (settings.unappliedProMode === 'uncharged_profit') {
-        unchargedProfitTaka += acc.unappliedPro;
-      } else {
-        // Auto: if Expire Date < Settlement Date => Uncharged Compensation, else Uncharged Profit
-        if (acc.expireDate && compareISO(acc.expireDate, settlementDate) < 0) {
-          unchargedCompTaka += acc.unappliedPro;
-        } else {
-          unchargedProfitTaka += acc.unappliedPro;
-        }
-      }
-    }
-  } else if (gt && gt.unappliedPro > 0) {
-    if (settings.unappliedProMode === 'uncharged_profit') {
-      unchargedProfitTaka = gt.unappliedPro;
-    } else {
-      unchargedCompTaka = gt.unappliedPro;
-    }
-  }
-
-  const aUnchargedCompensation = toMillionTrunc6(unchargedCompTaka);
-  const aUnchargedProfit = toMillionTrunc6(unchargedProfitTaka);
+  // Uncharged Compensation comes directly from Grand Total "Unapplied Pro" in Customer Outstanding Report
+  const aUnchargedCompensation = toMillionTrunc6(gt?.unappliedPro ?? 0);
+  const aUnchargedProfit = 0;
 
   const totalLiabilityA = clean6(
     aPrincipal +

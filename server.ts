@@ -63,7 +63,7 @@ const OCR_SCHEMAS: Record<string, { prompt: string; schema: Record<string, unkno
   },
   outstanding: {
     prompt:
-      'Extract this Customer Outstanding Report PDF into structured JSON. Keep accountNo as exact text preserving leading zeros. Format dates as YYYY-MM-DD.',
+      'Extract this Customer Outstanding Report PDF into structured JSON. Keep accountNo as exact text preserving leading zeros. Format dates as YYYY-MM-DD. Extract grandTotal strictly from the Grand Total row at the bottom of the table (do not sum individual accounts for grandTotal).',
     schema: {
       type: 'object',
       properties: {
@@ -93,13 +93,26 @@ const OCR_SCHEMAS: Record<string, { prompt: string; schema: Record<string, unkno
             required: ['accountNo', 'status', 'princOut', 'netOut'],
           },
         },
+        grandTotal: {
+          type: 'object',
+          properties: {
+            disburse: { type: 'number' },
+            princOut: { type: 'number' },
+            profitOut: { type: 'number' },
+            compensation: { type: 'number' },
+            unappliedPro: { type: 'number' },
+            charge: { type: 'number' },
+            rebate: { type: 'number' },
+            netOut: { type: 'number' },
+          },
+        },
       },
       required: ['customerName', 'accounts'],
     },
   },
   partyPerformance: {
     prompt:
-      'Extract this Party Performance Report PDF into structured JSON. branchName is the branch line under Union Bank PLC. Format dates as YYYY-MM-DD.',
+      'Extract this Party Performance Report PDF into structured JSON. branchName is the branch line under Union Bank PLC. Format dates as YYYY-MM-DD. Extract recoveryPrincipal, recoveryProfit, recoveryOthers, recoveryCompensation, and recoveryTotal strictly from the Customer Total section under the Recovery Amt. column (not Product Total or individual accounts).',
     schema: {
       type: 'object',
       properties: {
@@ -275,28 +288,40 @@ async function startServer() {
           rebate: Number(a.rebate || 0),
           netOut: Number(a.netOut || 0),
         }));
-        const grandTotal = accounts.reduce(
-          (acc: Record<string, number>, row: Record<string, number>) => ({
-            disburse: acc.disburse + row.disburse,
-            princOut: acc.princOut + row.princOut,
-            profitOut: acc.profitOut + row.profitOut,
-            compensation: acc.compensation + row.compensation,
-            unappliedPro: acc.unappliedPro + row.unappliedPro,
-            charge: acc.charge + row.charge,
-            rebate: acc.rebate + row.rebate,
-            netOut: acc.netOut + row.netOut,
-          }),
-          {
-            disburse: 0,
-            princOut: 0,
-            profitOut: 0,
-            compensation: 0,
-            unappliedPro: 0,
-            charge: 0,
-            rebate: 0,
-            netOut: 0,
-          }
-        );
+        const ocrGt = parsed.grandTotal as Record<string, unknown> | undefined;
+        const grandTotal = ocrGt
+          ? {
+              disburse: Number(ocrGt.disburse || 0),
+              princOut: Number(ocrGt.princOut || 0),
+              profitOut: Number(ocrGt.profitOut || 0),
+              compensation: Number(ocrGt.compensation || 0),
+              unappliedPro: Number(ocrGt.unappliedPro || 0),
+              charge: Number(ocrGt.charge || 0),
+              rebate: Number(ocrGt.rebate || 0),
+              netOut: Number(ocrGt.netOut || 0),
+            }
+          : accounts.reduce(
+              (acc: Record<string, number>, row: Record<string, number>) => ({
+                disburse: acc.disburse + row.disburse,
+                princOut: acc.princOut + row.princOut,
+                profitOut: acc.profitOut + row.profitOut,
+                compensation: acc.compensation + row.compensation,
+                unappliedPro: acc.unappliedPro + row.unappliedPro,
+                charge: acc.charge + row.charge,
+                rebate: acc.rebate + row.rebate,
+                netOut: acc.netOut + row.netOut,
+              }),
+              {
+                disburse: 0,
+                princOut: 0,
+                profitOut: 0,
+                compensation: 0,
+                unappliedPro: 0,
+                charge: 0,
+                rebate: 0,
+                netOut: 0,
+              }
+            );
         res.json({
           data: {
             fileName: fileName || 'ocr-outstanding.pdf',
