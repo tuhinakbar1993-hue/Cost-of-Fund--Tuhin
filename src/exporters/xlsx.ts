@@ -1,4 +1,8 @@
 import ExcelJS from 'exceljs';
+import {
+  SETTLEMENT_TEMPLATE,
+  validateSettlementWorkbook,
+} from '../layout/settlementTemplate';
 import { CellBorders, Sheet } from '../layout/types';
 
 function convertBorders(b?: CellBorders): Partial<ExcelJS.Borders> | undefined {
@@ -19,7 +23,7 @@ export async function sheetToXlsxBuffer(sheet: Sheet): Promise<Uint8Array> {
 
   const ws = wb.addWorksheet(sheet.name, {
     properties: {
-      defaultRowHeight: 14.5,
+      defaultRowHeight: sheet.page.defaultRowHeightPt ?? 14.5,
     },
     views: [{ showGridLines: sheet.page.viewShowGridLines ?? true }],
     pageSetup: {
@@ -43,10 +47,12 @@ export async function sheetToXlsxBuffer(sheet: Sheet): Promise<Uint8Array> {
     },
   });
 
-  // Set column widths (preserve native Excel default width when flagged)
-  ws.columns = sheet.columns.map((col) =>
-    col.isDefaultWidth ? {} : { width: col.widthChars }
-  );
+  // Set column widths (leave default-width columns untouched so Excel uses native default width)
+  sheet.columns.forEach((col, idx) => {
+    if (!col.isDefaultWidth) {
+      ws.getColumn(idx + 1).width = col.widthChars;
+    }
+  });
 
   // Set row heights
   sheet.rows.forEach((row, idx) => {
@@ -103,6 +109,20 @@ export async function sheetToXlsxBuffer(sheet: Sheet): Promise<Uint8Array> {
   // Apply merges
   for (const m of sheet.merges) {
     ws.mergeCells(m.startRow, m.startCol, m.endRow, m.endCol);
+  }
+
+  // Automated template validation for Settlement Summary before exporting
+  if (sheet.name === SETTLEMENT_TEMPLATE.sheetName) {
+    const validation = validateSettlementWorkbook(wb);
+    if (!validation.valid) {
+      const summary = validation.issues
+        .slice(0, 5)
+        .map((i) => `[${i.category} ${i.cellOrRange}] ${i.message}`)
+        .join('; ');
+      throw new Error(
+        `Settlement Summary template validation failed (${validation.issues.length} issue(s)): ${summary}`
+      );
+    }
   }
 
   const buffer = await wb.xlsx.writeBuffer();

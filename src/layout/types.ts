@@ -68,6 +68,7 @@ export interface SheetPageSetup {
   printArea?: string; // e.g. 'A1:L57'
   showGridLines: boolean;
   viewShowGridLines?: boolean;
+  defaultRowHeightPt?: number;
 }
 
 export interface Sheet {

@@ -11,6 +11,10 @@ import { sheetToPdfBytes } from '../exporters/pdf';
 import { sheetToXlsxBuffer } from '../exporters/xlsx';
 import { buildCofSheet } from '../layout/cofSheet';
 import { buildSettlementSheet } from '../layout/settlementSheet';
+import {
+  SETTLEMENT_BASE_MERGES,
+  validateSettlementWorkbook,
+} from '../layout/settlementTemplate';
 
 interface TestItem {
   id: string;
@@ -207,45 +211,25 @@ export function SelfTestModal({ onClose }: SelfTestModalProps) {
         const val = wsSet?.getCell(addr).value;
         return val && typeof val === 'object' && 'formula' in val ? val.formula : undefined;
       };
-      const expectedMerges = [
-        'B1:K1',
-        'B11:K11',
-        'C12:J12',
-        'B20:J20',
-        'B21:K21',
-        'B22:K22',
-        'B28:J28',
-        'B29:K29',
-        'B30:J30',
-        'B31:K31',
-        'C37:J37',
-        'B41:J41',
-        'B42:K42',
-        'C43:J43',
-        'B47:K47',
-        'C48:J48',
-        'C49:E49',
-        'F49:K49',
-        'C50:E50',
-        'F50:K50',
-        'B51:K51',
-        'B52:K52',
-        'C53:K53',
-        'C57:K57',
-      ];
       const mergeSet = new Set(wsSet?.model.merges ?? []);
-      const mergesOk = expectedMerges.every((m) => mergeSet.has(m));
+      const mergesOk =
+        mergeSet.size === SETTLEMENT_BASE_MERGES.length &&
+        SETTLEMENT_BASE_MERGES.every((m) => mergeSet.has(m));
       const formulasOk =
+        getFormula('B25') === 'B24+1' &&
+        getFormula('B26') === 'B25+1' &&
+        getFormula('B27') === 'B26+1' &&
         getFormula('K20') === 'SUM(K13:K19)' &&
         getFormula('K28') === 'SUM(K24:K26)-K27' &&
         getFormula('K30') === '(K20-K28)' &&
         getFormula('K33') === 'K13' &&
         getFormula('K34') === 'K14' &&
         getFormula('K35') === 'K15' &&
-        getFormula('K37') === '(SUM(K33:K36))' &&
+        getFormula('K37') === 'SUM(K33:K36)' &&
         getFormula('K38') === 'K17' &&
         getFormula('K39') === 'K18' &&
         getFormula('K41') === 'SUM(K33:K40)-K37';
+      const tplValidation = validateSettlementWorkbook(wbSet, { readBack: true });
 
       const t7Ok =
         Boolean(wsCof) &&
@@ -266,6 +250,7 @@ export function SelfTestModal({ onClose }: SelfTestModalProps) {
         wsSet?.views?.[0]?.showGridLines === false &&
         mergesOk &&
         formulasOk &&
+        tplValidation.valid &&
         cofDocx.size > 1000 &&
         setDocx.size > 1000 &&
         cofPdf.byteLength > 1000 &&
@@ -275,7 +260,7 @@ export function SelfTestModal({ onClose }: SelfTestModalProps) {
         id: 't7',
         label: '7. XLSX, DOCX & PDF export verification & page setup check',
         passed: t7Ok,
-        detail: `COF XLSX=${cofXlsx.byteLength}B, Set XLSX=${setXlsx.byteLength}B (printArea=${wsSet?.pageSetup.printArea}, mergesOk=${mergesOk}, formulasOk=${formulasOk}), PDFs=${cofPdf.byteLength}B/${setPdf.byteLength}B`,
+        detail: `COF XLSX=${cofXlsx.byteLength}B, Set XLSX=${setXlsx.byteLength}B (printArea=${wsSet?.pageSetup.printArea}, merges=${mergeSet.size}/${SETTLEMENT_BASE_MERGES.length}, formulasOk=${formulasOk}, templateChecks=${tplValidation.checkedCount} passed=${tplValidation.valid}${tplValidation.issues.length ? ` issues=${tplValidation.issues[0].cellOrRange}: ${tplValidation.issues[0].message}` : ''}), PDFs=${cofPdf.byteLength}B/${setPdf.byteLength}B`,
       });
     } catch (err) {
       items.push({

@@ -2,76 +2,9 @@ import { AppSettings, SettlementResult } from '../types';
 import { formatDDMMYYYYDots } from '../utils/date';
 import { allBorders, CellStyle, Sheet, SheetCell, SheetMerge, SheetRow } from './types';
 
-/**
- * Exact Settlement Summary Excel template specification (57 rows x 12 columns A:L).
- * Content spans B:K (cols 2..11). Print area is A1:L57 (or A1:L<lastRow> when remarks > 5).
- */
-export const SETTLEMENT_TEMPLATE = {
-  sheetName: 'Cust Name',
-  fillGreen: 'FFE2EFDA',
-  borderColor: 'FF000000',
-  fontName: 'Times New Roman' as const,
-  // Original three-decimal custom number formats (full 6-decimal numeric precision retained in cells)
-  fmtMillionDash: '0.000;-0.000;"-"',
-  fmtMillionZero: '0.000',
-  fmtMillionAcc: '_(* #,##0.000_);_(* \\(#,##0.000\\);_(* "-"??_);_(@_)',
-  fmtPercent: '0.00%',
-  // Excel default column width at Normal style (11pt Calibri) is 8.43 characters
-  defaultColWidthChars: 8.43,
-  columns: [
-    { col: 'A', widthChars: 5.3789, isDefaultWidth: false },
-    { col: 'B', widthChars: 4.9766, isDefaultWidth: false },
-    { col: 'C', widthChars: 8.43, isDefaultWidth: true },
-    { col: 'D', widthChars: 6.8594, isDefaultWidth: false },
-    { col: 'E', widthChars: 4.9766, isDefaultWidth: false },
-    { col: 'F', widthChars: 8.43, isDefaultWidth: true },
-    { col: 'G', widthChars: 8.43, isDefaultWidth: true },
-    { col: 'H', widthChars: 6.8594, isDefaultWidth: false },
-    { col: 'I', widthChars: 4.9766, isDefaultWidth: false },
-    { col: 'J', widthChars: 17.0820, isDefaultWidth: false },
-    { col: 'K', widthChars: 23.9453, isDefaultWidth: false },
-    { col: 'L', widthChars: 3.7656, isDefaultWidth: false },
-  ] as const,
-  colStart: {
-    A: 1,
-    B: 2,
-    C: 3,
-    D: 4,
-    E: 5,
-    F: 6,
-    G: 7,
-    H: 8,
-    I: 9,
-    J: 10,
-    K: 11,
-    L: 12,
-  },
-  rowHeights: {
-    header1: 18.75,
-    spacerThin: 2.25, // Row 4
-    proprietor: 16.50, // Row 7
-    standard: 14.45, // Rows 2-3, 5-6, 8-57+
-  },
-  page: {
-    paper: 'A4' as const,
-    orientation: 'portrait' as const,
-    margins: {
-      left: 0.25,
-      right: 0.25,
-      top: 0.75,
-      bottom: 0.75,
-      header: 0.3,
-      footer: 0.3,
-    },
-    fitToPage: true,
-    fitWidth: 1,
-    fitHeight: 1,
-    hCenter: true,
-    vCenter: true,
-    showGridLines: false,
-    viewShowGridLines: false,
-  },
-};
+import { SETTLEMENT_TEMPLATE } from './settlementTemplate';
+
+export { SETTLEMENT_TEMPLATE };
 
 const COL_A = SETTLEMENT_TEMPLATE.colStart.A;
 const COL_B = SETTLEMENT_TEMPLATE.colStart.B;
@@ -252,7 +185,8 @@ export function buildSettlementSheet(
   ensureRowHeight(8, estimateWrappedHeight(firstSanctionLine, COL_B, COL_K, rowHeights[7]));
   ensureRowHeight(9, estimateWrappedHeight(lastSanctionLine, COL_B, COL_K, rowHeights[8]));
 
-  // Row 10: B10 = Figure in BDT Million (unmerged, no border, left aligned; overflows across C10:K10)
+  // Row 10: B10:K10 = Figure in BDT Million (merged, no border, left aligned)
+  addMergedRange(10, COL_B, COL_K);
   cells.push({
     r: 10,
     c: COL_B,
@@ -494,7 +428,7 @@ export function buildSettlementSheet(
     });
   });
 
-  // Row 37: Current Principal (1+2+3+4) (B37 blank, C37:J37, K37 = (SUM(K33:K36)))
+  // Row 37: Current Principal (1+2+3+4) (B37 blank, C37:J37, K37 = SUM(K33:K36))
   cells.push({
     r: 37,
     c: COL_B,
@@ -511,7 +445,7 @@ export function buildSettlementSheet(
   cells.push({
     r: 37,
     c: COL_K,
-    formula: '(SUM(K33:K36))',
+    formula: 'SUM(K33:K36)',
     cachedValue: res.currentPrincipal1to4,
     style: baseStyle({ bold: true, hAlign: 'right', vAlign: 'middle', borders: allBorders(), numFmt: fmtMillionDash }),
   });
@@ -693,7 +627,7 @@ export function buildSettlementSheet(
       COL_C,
       COL_K,
       remarkText,
-      baseStyle({ hAlign: 'center', vAlign: 'top', wrapText: true })
+      baseStyle({ hAlign: 'left', vAlign: 'top', wrapText: true })
     );
     ensureRowHeight(r, estimateWrappedHeight(remarkText, COL_C, COL_K, rowHeights[r - 1]));
   }
@@ -719,6 +653,7 @@ export function buildSettlementSheet(
       printArea: `A${COL_A}:L${lastRow}`,
       showGridLines: SETTLEMENT_TEMPLATE.page.showGridLines,
       viewShowGridLines: SETTLEMENT_TEMPLATE.page.viewShowGridLines,
+      defaultRowHeightPt: SETTLEMENT_TEMPLATE.rowHeights.standard,
     },
   };
 }
